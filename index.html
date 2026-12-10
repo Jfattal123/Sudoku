@@ -66,6 +66,7 @@ button{font:inherit;color:inherit}
 .ib svg,.act svg{width:21px;height:21px}
 .ib:focus-visible,.act:focus-visible,.key:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn{border:0;border-radius:12px;padding:10px 16px;background:var(--soft);cursor:pointer;font-weight:600;min-height:42px}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .btn.pri{background:var(--accent);color:var(--accent-ink)}
 .btn.ghost{background:transparent;border:1px solid var(--thin)}
 .btn.small{min-height:34px;padding:6px 12px;font-size:14px}
@@ -1177,7 +1178,7 @@ function redo() { if (!G || !G.redo.length || G.done) return; const t = G.redo.p
 const isGiven = i => G.givens[i] !== '0';
 const sol = i => +G.solution[i];
 const hasSol = () => G && G.solution && G.solution.length === 81;
-const countsForStats = () => G.kind === 'normal' || G.kind === 'daily';
+const countsForStats = () => G.kind === 'normal' || G.kind === 'daily' || G.kind === 'shared';
 function legal() { return E.legalMasks(G.vals); }
 const live = () => settings.autoNotes === 'live' && !UI.editing;
 function syncLive() {
@@ -1188,7 +1189,7 @@ function newGameState(p, kind, extra) {
   extra = extra || {};
   const vals = Array.from(p.givens, ch => +ch);
   return {
-    v: 3, id: Date.now(), kind, level: p.level || 0, date: extra.date || null, tech: extra.tech || null,
+    v: 3, id: Date.now(), kind, level: p.level || 0, date: extra.date || null, tech: extra.tech || null, beat: extra.beat || 0,
     givens: p.givens, solution: p.solution || '', info: { score: p.score || 0, hardest: p.hardest || null, counts: p.counts || {} },
     vals, notes: new Array(81).fill(0), elim: new Array(81).fill(0), marks: new Array(810).fill(0), ccol: new Array(81).fill(0),
     undo: [], redo: [], elapsed: 0, mistakes: 0, assists: { hints: 0, fill: 0, fix: 0, checks: 0, live: false, prefill: false }, done: false, revealed: false, counted: false, checkWrong: [], checkNotes: [],
@@ -1557,7 +1558,7 @@ function render() {
   $('acts').style.gridTemplateColumns = `repeat(${[...$('acts').children].filter(x => !x.hidden).length},1fr)`;
   $('editbar').hidden = !UI.editing;
   // header
-  const sub = UI.editing ? 'Enter givens' : G.kind === 'daily' ? `Daily · ${LEVELS[G.level]} · ${G.date}` : G.kind === 'practice' ? `Practice · ${TECH[G.tech] ? TECH[G.tech].name : ''}` : G.kind === 'import' ? `Imported · ${LEVELS[G.level] || ''}` : LEVELS[G.level] || '';
+  const sub = UI.editing ? 'Enter givens' : G.kind === 'daily' ? `Daily · ${LEVELS[G.level]} · ${G.date}` : G.kind === 'practice' ? `Practice · ${TECH[G.tech] ? TECH[G.tech].name : ''}` : G.kind === 'import' ? `Imported · ${LEVELS[G.level] || ''}` : G.kind === 'shared' ? `Shared · ${LEVELS[G.level] || ''}${G.beat ? ' · beat ' + fmt(G.beat * 1000) : ''}` : LEVELS[G.level] || '';
   $('subtitle').textContent = sub + (G.done ? ' · solved' : '');
   const mEl = $('mistakes');
   mEl.hidden = !(settings.mistakeCounter && settings.mistakes !== 'never' && hasSol() && !UI.editing);
@@ -1871,20 +1872,21 @@ function showDone(best) {
   if (a.live) items.push(['Live notes', 'on']); if (a.prefill) items.push(['Pre-filled notes', 'on']);
   const s = countsForStats() ? lvStats(G.level) : null;
   openModal(`<div class="done-hero"><div class="sub">${esc(LEVELS[G.level] || '')}${G.kind === 'daily' ? ' · Daily' : G.kind === 'practice' ? ' · Practice' : ''}</div><div class="big">${fmt(G.elapsed)}</div><div class="sub">${best ? 'New best time' : 'Solved'}</div></div>
-    <div class="kv"><span>Score</span><span>${G.score}</span><span>Mistakes</span><span>${G.mistakes}</span>${items.length ? items.map(x => `<span>${esc(x[0])}</span><span>${esc(x[1])}</span>`).join('') : '<span>Assists</span><span>none — pure solve</span>'}${G.info.hardest ? `<span>Hardest technique</span><span>${esc(TECH[G.info.hardest].name)}</span>` : ''}${s ? `<span>Streak</span><span>${s.streak}</span>` : ''}</div>
-    <div class="mrow"><button class="btn pri" id="dNew">New ${esc(LEVELS[G.level] || 'game')}</button><button class="btn ghost" data-close>Close</button></div>`, () => {
+    <div class="kv"><span>Score</span><span>${G.score}</span><span>Mistakes</span><span>${G.mistakes}</span>${items.length ? items.map(x => `<span>${esc(x[0])}</span><span>${esc(x[1])}</span>`).join('') : '<span>Assists</span><span>none — pure solve</span>'}${G.info.hardest ? `<span>Hardest technique</span><span>${esc(TECH[G.info.hardest].name)}</span>` : ''}${G.beat ? `<span>Time to beat</span><span>${fmt(G.beat * 1000)} · ${G.elapsed / 1000 < G.beat ? 'beaten!' : 'not this time'}</span>` : ''}${s ? `<span>Streak</span><span>${s.streak}</span>` : ''}</div>
+    <div class="mrow"><button class="btn pri" id="dNew">New ${esc(LEVELS[G.level] || 'game')}</button><button class="btn" id="dShare">Challenge a friend</button><button class="btn ghost" data-close>Close</button></div>`, () => {
     $('dNew').onclick = () => { closeModal(); newGame(G.level || 1); };
+    $('dShare').onclick = sharePuzzle;
   });
 }
 /* ---------- menu ---------- */
 function openMenu() {
   const it = (id, t, small) => `<button class="mi" id="${id}">${esc(t)}${small ? `<small>${esc(small)}</small>` : ''}</button>`;
-  openModal(`${mhead('Menu')}<div class="menu">${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${it('mExport', 'Export / share this puzzle')}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${it('mRestart', 'Restart this puzzle')}${it('mReveal', 'Show solution', 'asks first')}</div>`, () => {
-    $('mNew').onclick = openNew; $('mDaily').onclick = openDaily; $('mPractice').onclick = openPractice; $('mImport').onclick = openImport; $('mExport').onclick = openExport;
+  openModal(`${mhead('Menu')}<div class="menu">${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${it('mShare', 'Share puzzle', 'link')}${it('mExport', 'Export as text')}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${it('mRestart', 'Restart this puzzle')}${it('mReveal', 'Show solution', 'asks first')}</div>`, () => {
+    $('mNew').onclick = openNew; $('mDaily').onclick = openDaily; $('mPractice').onclick = openPractice; $('mImport').onclick = openImport; $('mExport').onclick = openExport; $('mShare').onclick = sharePuzzle;
     $('mStats').onclick = openStats; $('mSettings').onclick = openSettings;
     $('mRestart').onclick = () => confirmBox('Restart this puzzle?', 'Clears your digits, notes and colours and resets the timer.', 'Restart', () => {
       const p = { givens: G.givens, solution: G.solution, level: G.level, score: G.info.score, hardest: G.info.hardest, counts: G.info.counts };
-      startGame(p, G.kind, { date: G.date, tech: G.tech });
+      startGame(p, G.kind, { date: G.date, tech: G.tech, beat: G.beat });
     });
     $('mReveal').onclick = () => { if (!hasSol() || G.done) { closeModal(); return; } confirmBox('Show the solution?', 'This ends the game. It won’t count as a win and resets the streak for this level.', 'Show solution', reveal); };
   });
@@ -1896,6 +1898,49 @@ function reveal() {
   G.done = true; G.revealed = true; UI.hint = null; UI.sel = new Set(); UI.cur = -1;
   saveGame(true); render();
 }
+/* ---------- share links ----------
+   The puzzle travels in the link itself (#p=<81 digits>, optional &t=<seconds> time to beat),
+   so it works offline-first with no server. Off GitHub Pages (e.g. inside claude.ai) links
+   point at the public copy so friends can open them. */
+const SHARE_BASE = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://jfattal123.github.io/Sudoku/';
+function sharePuzzle() {
+  if (!G || UI.editing || !hasSol()) { toast('Nothing to share yet'); return; }
+  const withTime = G.done && !G.revealed;
+  const url = SHARE_BASE + '#p=' + G.givens + (withTime ? '&t=' + Math.round(G.elapsed / 1000) : '');
+  const lv = LEVELS[G.level] || '';
+  const text = withTime ? `I solved this ${lv} sudoku in ${fmt(G.elapsed)}. Can you beat it?` : `Try this ${lv} sudoku:`;
+  const native = !!navigator.share;
+  openModal(`${mhead('Share puzzle')}<p>Anyone who opens the link gets this exact puzzle${withTime ? ', with your time to beat' : ''}.</p><input type="text" readonly id="shUrl" value="${esc(url)}">
+    <div class="mrow">${native ? '<button class="btn pri" id="shNative">Share…</button>' : ''}<a class="btn ${native ? '' : 'pri'}" id="shWa" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost" id="shCopy">Copy link</button></div>`, () => {
+    if (native) $('shNative').onclick = () => { navigator.share({ title: 'Sudoku', text, url }).catch(() => {}); };
+    $('shCopy').onclick = () => {
+      const inp = $('shUrl'); inp.select();
+      const done = () => toast('Link copied');
+      try { navigator.clipboard.writeText(text + ' ' + url).then(done, () => { try { document.execCommand('copy'); done(); } catch (_) {} }); } catch (_) { try { document.execCommand('copy'); done(); } catch (__) {} }
+    };
+  });
+}
+function readSharedLink() {
+  const m = /[#&]p=([0-9.]{81})/.exec(location.hash);
+  if (!m) return false;
+  const t = /[#&]t=(\d+)/.exec(location.hash);
+  const givens = m[1].replace(/\./g, '0'), beat = t ? +t[1] : 0;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  if (G && G.givens === givens && !UI.editing) { toast('This shared puzzle is already open'); return true; }
+  const go = () => openShared(givens, beat);
+  if (G && G.counted && !G.done && !UI.editing) confirmBox('Open the shared puzzle?', 'It replaces the game you’re playing, which will count as abandoned.', 'Open it', go);
+  else go();
+  return true;
+}
+function openShared(givens, beat) {
+  generateFg({ type: 'analyse', vals: Array.from(givens, c => +c) }, 'Opening shared puzzle…', '', r => {
+    if (r.status !== 'ok') { toast('That link doesn’t hold a valid puzzle. ' + r.text); render(); return; }
+    startGame(r.puzzle, 'shared', { beat });
+    toast(beat ? `${LEVELS[r.puzzle.level]} · time to beat ${fmt(beat * 1000)}` : `Shared ${LEVELS[r.puzzle.level]} puzzle`);
+  });
+}
+window.addEventListener('hashchange', readSharedLink);
+
 /* ---------- debug / self-test ---------- */
 let brandTaps = [];
 $('brand').addEventListener('click', () => { const t = Date.now(); brandTaps = brandTaps.filter(x => t - x < 1500); brandTaps.push(t); if (brandTaps.length >= 5) { brandTaps = []; openDebug(); } });
@@ -1925,6 +1970,7 @@ else {
   if (p) startGame(p, 'normal');
   else { G = newGameState(E.generate(1, { symmetric: settings.symmetric }), 'normal'); G.level = 1; render(); saveGame(true); }
 }
+readSharedLink();
 setTimeout(bgFill, 1200);
 window.__sdk = { E, get G() { return G; }, UI, settings };
 })();
