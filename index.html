@@ -985,6 +985,7 @@ function SudokuEngine() {
    ===================================================================== */
 (function () {
 'use strict';
+const APP_VERSION = '3';
 const E = SudokuEngine();
 const { PEERS, ROW, COL, BOX, UNITS, DIGS, POP, cn, LEVELS, TECHS, TECH } = E;
 const $ = id => document.getElementById(id);
@@ -1881,7 +1882,7 @@ function showDone(best) {
 /* ---------- menu ---------- */
 function openMenu() {
   const it = (id, t, small) => `<button class="mi" id="${id}">${esc(t)}${small ? `<small>${esc(small)}</small>` : ''}</button>`;
-  openModal(`${mhead('Menu')}<div class="menu">${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${it('mShare', 'Share puzzle', 'link')}${it('mExport', 'Export as text')}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${it('mRestart', 'Restart this puzzle')}${it('mReveal', 'Show solution', 'asks first')}</div>`, () => {
+  openModal(`${mhead('Menu')}<div class="menu">${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${it('mShare', 'Share puzzle', 'link')}${it('mExport', 'Export as text')}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${it('mRestart', 'Restart this puzzle')}${it('mReveal', 'Show solution', 'asks first')}</div><p style="color:var(--muted);font-size:12.5px;text-align:center;margin-top:10px">Version ${APP_VERSION}</p>`, () => {
     $('mNew').onclick = openNew; $('mDaily').onclick = openDaily; $('mPractice').onclick = openPractice; $('mImport').onclick = openImport; $('mExport').onclick = openExport; $('mShare').onclick = sharePuzzle;
     $('mStats').onclick = openStats; $('mSettings').onclick = openSettings;
     $('mRestart').onclick = () => confirmBox('Restart this puzzle?', 'Clears your digits, notes and colours and resets the timer.', 'Restart', () => {
@@ -1906,7 +1907,7 @@ const SHARE_BASE = /github\.io$/.test(location.hostname) ? location.origin + loc
 function sharePuzzle() {
   if (!G || UI.editing || !hasSol()) { toast('Nothing to share yet'); return; }
   const withTime = G.done && !G.revealed;
-  const url = SHARE_BASE + '#p=' + G.givens + (withTime ? '&t=' + Math.round(G.elapsed / 1000) : '');
+  const url = SHARE_BASE + '?p=' + G.givens + (withTime ? '&t=' + Math.round(G.elapsed / 1000) : '');
   const lv = LEVELS[G.level] || '';
   const text = withTime ? `I solved this ${lv} sudoku in ${fmt(G.elapsed)}. Can you beat it?` : `Try this ${lv} sudoku:`;
   const native = !!navigator.share;
@@ -1921,11 +1922,13 @@ function sharePuzzle() {
   });
 }
 function readSharedLink() {
-  const m = /[#&]p=([0-9.]{81})/.exec(location.hash);
+  // accept ?p= (current) and #p= (older links); tolerate stray characters messaging apps add
+  const src = decodeURIComponent(location.search + ' ' + location.hash);
+  const m = /[?#&]p=([0-9.]{81})/.exec(src);
   if (!m) return false;
-  const t = /[#&]t=(\d+)/.exec(location.hash);
+  const t = /[?#&]t=(\d+)/.exec(src);
   const givens = m[1].replace(/\./g, '0'), beat = t ? +t[1] : 0;
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
   if (G && G.givens === givens && !UI.editing) { toast('This shared puzzle is already open'); return true; }
   const go = () => openShared(givens, beat);
   if (G && G.counted && !G.done && !UI.editing) confirmBox('Open the shared puzzle?', 'It replaces the game you’re playing, which will count as abandoned.', 'Open it', go);
@@ -1978,7 +1981,10 @@ window.__sdk = { E, get G() { return G; }, UI, settings };
 </script>
 <script>
 /* PWA: register the offline service worker (silently skipped where unsupported) */
-if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); }); }
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  // when an updated version takes over, reload once so the new code runs straight away
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } }); }
 </script>
 </body>
 </html>
