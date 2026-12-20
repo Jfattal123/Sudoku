@@ -75,6 +75,7 @@ button{font:inherit;color:inherit}
 </head>
 <body>
 <header class="top">
+  <button class="ib" id="homeBtn" aria-label="Home"></button>
   <div class="brand" id="brand"><b>Sudoku</b><small id="subtitle">Loading…</small></div>
   <span class="stat" id="mistakes" hidden></span>
   <span class="stat timer" id="timer">0:00</span>
@@ -138,6 +139,67 @@ button{font:inherit;color:inherit}
 @keyframes spin{to{transform:rotate(360deg)}}
 .bwrap.paused .board .cell>*{visibility:hidden}
 </style>
+
+<style>
+/* ---------- home ---------- */
+body[data-view=home] .layout,body[data-view=home] #homeBtn,body[data-view=home] #timer,body[data-view=home] #pauseBtn,body[data-view=home] #newBtn,body[data-view=home] #mistakes{display:none!important}
+body[data-view=home] .brand small{max-width:60vw}
+body[data-view=home] .top{max-width:680px}
+@media (max-width:420px){body[data-view=game] #newBtn{display:none}}
+.home{max-width:680px;margin:0 auto;padding:6px max(12px,env(safe-area-inset-left)) calc(28px + env(safe-area-inset-bottom))}
+.home[hidden]{display:none}
+.hero{display:flex;gap:18px;align-items:center;background:var(--panel);border-radius:22px;padding:16px;box-shadow:var(--shadow)}
+.hero.welcome{padding:20px}
+.hbody{flex:1}
+.eyebrow{color:var(--accent);font-size:13px;font-weight:700}
+.hero h2{margin:2px 0 2px;font-size:clamp(20px,5.4vw,26px);line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+.hero .meta{color:var(--muted);font-size:14px;margin:0 0 10px}
+.prog{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin:0 0 12px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.mini{width:clamp(112px,34vw,168px);height:auto;aspect-ratio:1;flex:none}
+.mini .mbg{fill:var(--cell)}.mini .mframe{fill:none;stroke:var(--thick);stroke-width:1.4}
+.mini .mt{stroke:var(--thin);stroke-width:.35}.mini .mk{stroke:var(--thick);stroke-width:.9}
+.mini text{font-size:6.6px;text-anchor:middle;dominant-baseline:central;font-family:inherit}
+.mini .mg{fill:var(--given);font-weight:700}.mini .me{fill:var(--entry);font-weight:500}
+.sec{display:flex;align-items:baseline;gap:10px;margin:24px 2px 9px}
+.sec h3{margin:0;font-size:17px;letter-spacing:-.01em}
+.sec span{margin-left:auto;color:var(--muted);font-size:12.5px;text-align:right}
+.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:600px){.levels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lv{position:relative;text-align:left;border:0;background:var(--panel);border-radius:16px;padding:12px 14px 12px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06);min-height:84px;color:var(--ink)}
+.lv:hover,.dt:hover,.tile:hover{outline:2px solid var(--accent-soft)}
+.lv b{display:block;font-size:16.5px;margin-top:6px}
+.lv span{display:block;color:var(--muted);font-size:12.5px}
+.lv em{position:absolute;top:11px;right:12px;font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600}
+.pips{display:flex!important;gap:3px}
+.pips i{width:10px;height:4px;border-radius:2px;background:var(--soft)}
+.pips i.on{background:var(--accent)}
+.daily{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.dt{border:0;background:var(--panel);border-radius:14px;padding:11px 4px;text-align:center;cursor:pointer;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06);min-height:58px}
+.dt b{display:block;font-size:13.5px}
+.dt span{display:block;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.dt.done{background:var(--accent-soft)}.dt.done span{color:var(--accent);font-weight:700}
+.dt.cur{outline:2px solid var(--accent)}
+.week{display:flex;justify-content:space-between;margin-top:8px;background:var(--panel);border-radius:14px;padding:10px 14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.wd i{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--accent-ink);font-weight:700}
+.wd.on i{background:var(--accent)}
+.wd.today{color:var(--ink);font-weight:700}.wd.today i{box-shadow:0 0 0 2px var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border:0;background:var(--panel);border-radius:16px;padding:12px;cursor:pointer;text-align:left;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:2px}
+.tile svg{width:22px;height:22px;color:var(--accent);margin-bottom:4px}
+.tile b{font-size:15px}.tile span{font-size:12px;color:var(--muted)}
+.rc{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:9px 8px 9px 12px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.lvdot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none;background:var(--accent-soft);color:var(--accent)}
+.lvdot.l4,.lvdot.l5,.lvdot.l6{background:var(--accent);color:var(--accent-ink)}
+.rmain{flex:1}.rmain b{display:block;font-size:14.5px}.rmain b small{color:var(--muted);font-weight:600;font-size:12px;margin-left:4px}
+.rmain span{display:block;font-size:12.5px;color:var(--muted)}
+.rtime{font-weight:700;font-size:15px}
+.ib.sm{width:40px;height:40px}.ib.sm svg{width:18px;height:18px}
+.empty{color:var(--muted);font-size:14px;margin:4px 2px}
+</style>
+<section class="home" id="home" hidden aria-label="Home"></section>
 
 <main class="layout" id="layout">
   <div class="bwrap" id="bwrap">
@@ -985,7 +1047,7 @@ function SudokuEngine() {
    ===================================================================== */
 (function () {
 'use strict';
-const APP_VERSION = '3';
+const APP_VERSION = '4';
 const E = SudokuEngine();
 const { PEERS, ROW, COL, BOX, UNITS, DIGS, POP, cn, LEVELS, TECHS, TECH } = E;
 const $ = id => document.getElementById(id);
@@ -1124,7 +1186,7 @@ function bgFill() {
   bg.onmessage = e => {
     if (e.data.id !== id) return;
     bgBusy = false;
-    if (e.data.result) { (cache[lv] = cache[lv] || []).push(e.data.result); store.set('cache', cache); }
+    if (e.data.result) { (cache[lv] = cache[lv] || []).push(e.data.result); store.set('cache', cache); if (UI.view === 'home' && $('back').hidden) renderHome(); }
     setTimeout(bgFill, 250);
   };
   bg.postMessage({ id, type: 'gen', level: lv, symmetric: settings.symmetric });
@@ -1153,7 +1215,7 @@ function prepDailies() {
    Every change goes through setK() inside a transaction for undo/redo. */
 let G = store.get('game', null);
 if (G && (!G.vals || G.vals.length !== 81)) G = null;
-const UI = { sel: new Set(), cur: -1, tool: 'pen', lock: 0, hint: null, paused: false, job: null, lastDigit: 0, editing: false, flash: null };
+const UI = { sel: new Set(), cur: -1, tool: 'pen', lock: 0, hint: null, paused: false, job: null, lastDigit: 0, editing: false, flash: null, view: 'home' };
 const ARR = k => [G.vals, G.notes, G.elim, G.marks, G.ccol][k];
 let tx = null;
 function begin() { tx = []; }
@@ -1215,6 +1277,7 @@ function startGame(p, kind, extra) {
   lastTick = performance.now();
   hideCover();
   saveGame(true);
+  showView('game');
   render();
 }
 
@@ -1342,6 +1405,7 @@ function finish() {
   }
   if (G.kind === 'daily') { daily.done = daily.done || {}; daily.done[G.date + '-' + G.level] = secs; store.set('daily', daily); }
   G.score = scoreOf();
+  addHistory(false);
   saveGame(true);
   UI.sel = new Set(); UI.cur = -1; render();
   // ripple from the last cell outward, then the summary card
@@ -1404,7 +1468,7 @@ function applyHint() {
 
 /* ===================== TIMER ===================== */
 let lastTick = performance.now();
-function running() { return G && !G.done && !UI.paused && !UI.editing && !document.hidden && !UI.job; }
+function running() { return UI.view === 'game' && G && !G.done && !UI.paused && !UI.editing && !document.hidden && !UI.job; }
 setInterval(() => {
   const now = performance.now();
   if (running()) { G.elapsed += now - lastTick; }
@@ -1450,6 +1514,9 @@ const IC = {
   pause: '<path d="M9 5v14M15 5v14"/>', play: '<path d="m7 4 13 8-13 8z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  home: '<path d="m3 10.5 9-7 9 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -1476,7 +1543,7 @@ for (let d = 1; d <= 9; d++) { const k = document.createElement('button'); k.cla
 const ACTS = [['undo', 'Undo', undo], ['redo', 'Redo', redo], ['erase', 'Erase', erase], ['hint', 'Hint', hintPress], ['fill', 'Fill notes', fillNotes], ['fix', 'Fix notes', fixNotes], ['check', 'Check', doCheck]];
 $('acts').innerHTML = ACTS.map(a => `<button class="act" data-a="${a[0]}">${icon(a[0])}<span>${a[1]}</span></button>`).join('');
 $('acts').addEventListener('click', e => { const b = e.target.closest('.act'); if (!b) return; const a = ACTS.find(x => x[0] === b.dataset.a); a && a[2](); });
-$('pauseBtn').innerHTML = icon('pause'); $('newBtn').innerHTML = icon('plus'); $('settingsBtn').innerHTML = icon('gear'); $('menuBtn').innerHTML = icon('menu');
+$('homeBtn').innerHTML = icon('home'); $('pauseBtn').innerHTML = icon('pause'); $('newBtn').innerHTML = icon('plus'); $('settingsBtn').innerHTML = icon('gear'); $('menuBtn').innerHTML = icon('menu');
 $('lockBtn').innerHTML = icon('lock'); $('focusBtn').innerHTML = icon('focus');
 
 function hlDigit() {
@@ -1491,6 +1558,7 @@ function conflicts() {
   return c;
 }
 function render() {
+  if (UI.view === 'home') { $('subtitle').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); drawTimer(); return; }
   if (!G) return;
   const d0 = hlDigit(), L = legal(), conf = settings.hlConflicts ? conflicts() : null;
   const cur = UI.cur, single = UI.sel.size <= 1;
@@ -1673,7 +1741,7 @@ document.addEventListener('keydown', e => {
   if (!$('back').hidden) { if (e.key === 'Escape') closeModal(); return; }
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if (e.key === '`') { openDebug(); return; }
-  if (!G) return;
+  if (!G || UI.view !== 'game') return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
     if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -1713,7 +1781,7 @@ function openModal(html, bind) {
   const c = $('modal').querySelector('[data-close]'); if (c) c.onclick = closeModal;
   bind && bind($('modal'));
 }
-function closeModal() { $('back').hidden = true; $('modal').innerHTML = ''; }
+function closeModal() { $('back').hidden = true; $('modal').innerHTML = ''; if (UI.view === 'home') renderHome(); }
 $('back').addEventListener('pointerdown', e => { if (e.target === $('back')) closeModal(); });
 const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="ib" data-close aria-label="Close">${icon('close')}</button></div>`;
 function confirmBox(title, text, yes, fn) {
@@ -1731,17 +1799,26 @@ function openNew() {
     $('nDaily').onclick = openDaily; $('nPractice').onclick = openPractice; $('nImport').onclick = openImport;
   });
 }
-function newGame(l) {
+/* Ask before replacing a game that's in progress and counts towards stats. */
+function inProgress() { return G && G.counted && !G.done && !UI.editing && countsForStats(); }
+function guardNew(fn) {
+  if (!inProgress()) { fn(); return; }
+  confirmBox('Start a new game?', `Your ${LEVELS[G.level] || ''} game in progress will be replaced and count as abandoned.`, 'Start new game', fn);
+}
+function newGame(l) { guardNew(() => newGameNow(l)); }
+function newGameNow(l) {
+  settings.lastLevel = l; saveSettings();
   const p = cacheTake(l);
   if (p) { startGame(p, 'normal'); setTimeout(bgFill, 300); return; }
   generateFg({ type: 'gen', level: l, symmetric: settings.symmetric }, `Generating a ${LEVELS[l]} puzzle…`, l >= 4 ? 'Harder levels can take a few seconds.' : '', r => startGame(r, 'normal'));
 }
 function generateFg(msg, title, sub, done) {
   if (UI.job) UI.job.cancel();
+  showView('game');
   showCover(`<div><div class="spin"></div><h2 style="font-size:17px">${esc(title)}</h2><p>${esc(sub || '')}</p><button class="btn ghost small" id="jobCancel">Cancel</button></div>`, () => $('jobCancel').onclick = () => { UI.job && UI.job.cancel(); });
   const job = runJob(msg);
   UI.job = job;
-  job.then(r => { UI.job = null; hideCover(); done(r); }).catch(err => { UI.job = null; hideCover(); if (err.message !== 'cancelled') toast('Something went wrong: ' + err.message); if (UI.paused) pauseToggle(); render(); });
+  job.then(r => { UI.job = null; hideCover(); done(r); if (!G || UI.view !== 'game') showView('home'); }).catch(err => { UI.job = null; hideCover(); if (err.message !== 'cancelled') toast('Something went wrong: ' + err.message); if (UI.paused) pauseToggle(); if (!G || G.done) showView('home'); else render(); });
 }
 /* ---------- daily ---------- */
 function openDaily() {
@@ -1753,6 +1830,11 @@ function openDaily() {
 }
 function startDaily(l) {
   const D = dailyFor(today());
+  if (G && G.kind === 'daily' && G.date === D.date && G.level === l && !G.done) { showView('game'); return; }
+  guardNew(() => startDailyNow(l));
+}
+function startDailyNow(l) {
+  const D = dailyFor(today());
   if (D.p[l]) { startGame(D.p[l], 'daily', { date: D.date }); return; }
   generateFg({ type: 'gen', level: l, seed: 'daily-' + D.date + '-' + l, symmetric: true }, `Preparing today’s ${LEVELS[l]} puzzle…`, '', r => { D.p[l] = r; store.set('daily', daily); startGame(r, 'daily', { date: D.date }); });
 }
@@ -1763,10 +1845,11 @@ function openPractice() {
   for (let l = 1; l <= 5; l++) html += `<h3>${LEVELS[l]}</h3>` + list.filter(t => t.level === l).map(t => `<button class="tech" data-t="${t.id}"><b>${esc(t.name)}</b><span>${esc(t.blurb)}</span></button>`).join('');
   openModal(html, m => m.querySelectorAll('.tech').forEach(b => b.onclick = () => { closeModal(); startPractice(b.dataset.t); }));
 }
-function startPractice(id) {
+function startPractice(id) { guardNew(() => startPracticeNow(id)); }
+function startPracticeNow(id) {
   const t = TECH[id];
   generateFg({ type: 'practice', tech: id, ms: 30000 }, `Finding a ${t.name} position…`, t.level >= 4 ? 'Rare patterns can take a while.' : '', r => {
-    if (!r || r.failed) { toast(`Couldn’t find a ${t.name} position in time — try again`); render(); return; }
+    if (!r || r.failed) { toast(`Couldn’t find a ${t.name} position in time — try again`); showView('home'); return; }
     const p = Object.assign({}, r.puzzle, { givens: r.position });
     startGame(p, 'practice', { tech: id, cands: r.cands });
     toast(`Find the ${t.name}. Press Hint if you get stuck.`);
@@ -1781,7 +1864,7 @@ function openImport() {
       if (s.length !== 81) { $('impErr').textContent = `Found ${s.length} cells — need exactly 81.`; return; }
       validateAndStart(Array.from(s, c => c === '.' ? 0 : +c), msg => $('impErr').textContent = msg);
     };
-    $('impType').onclick = () => { closeModal(); startEdit(); };
+    $('impType').onclick = () => { closeModal(); guardNew(startEdit); };
   });
 }
 function validateAndStart(vals, onErr) {
@@ -1798,7 +1881,7 @@ function startEdit() {
   G = newGameState({ givens: '0'.repeat(81), level: 0 }, 'edit');
   UI.editing = true; UI.tool = 'pen'; UI.sel = new Set([0]); UI.cur = 0; UI.hint = null;
   if (settings.inputMode === 'digit') { settings.inputMode = 'cell'; }
-  hideCover(); render();
+  hideCover(); showView('game'); render();
 }
 $('editOk').onclick = () => {
   const vals = G.vals.slice();
@@ -1809,7 +1892,7 @@ $('editOk').onclick = () => {
     toast(`Unique solution · graded ${LEVELS[r.puzzle.level]}`);
   });
 };
-$('editCancel').onclick = () => { UI.editing = false; G = null; newGame(1); };
+$('editCancel').onclick = () => { UI.editing = false; G = null; store.del('game'); showView('home'); };
 function openExport() {
   if (!G) return;
   const giv = G.givens.replace(/0/g, '.'), cur = G.vals.map(v => v || '.').join('');
@@ -1874,22 +1957,23 @@ function showDone(best) {
   const s = countsForStats() ? lvStats(G.level) : null;
   openModal(`<div class="done-hero"><div class="sub">${esc(LEVELS[G.level] || '')}${G.kind === 'daily' ? ' · Daily' : G.kind === 'practice' ? ' · Practice' : ''}</div><div class="big">${fmt(G.elapsed)}</div><div class="sub">${best ? 'New best time' : 'Solved'}</div></div>
     <div class="kv"><span>Score</span><span>${G.score}</span><span>Mistakes</span><span>${G.mistakes}</span>${items.length ? items.map(x => `<span>${esc(x[0])}</span><span>${esc(x[1])}</span>`).join('') : '<span>Assists</span><span>none — pure solve</span>'}${G.info.hardest ? `<span>Hardest technique</span><span>${esc(TECH[G.info.hardest].name)}</span>` : ''}${G.beat ? `<span>Time to beat</span><span>${fmt(G.beat * 1000)} · ${G.elapsed / 1000 < G.beat ? 'beaten!' : 'not this time'}</span>` : ''}${s ? `<span>Streak</span><span>${s.streak}</span>` : ''}</div>
-    <div class="mrow"><button class="btn pri" id="dNew">New ${esc(LEVELS[G.level] || 'game')}</button><button class="btn" id="dShare">Challenge a friend</button><button class="btn ghost" data-close>Close</button></div>`, () => {
+    <div class="mrow"><button class="btn pri" id="dNew">New ${esc(LEVELS[G.level] || 'game')}</button><button class="btn" id="dShare">Challenge a friend</button><button class="btn ghost" id="dHome">Home</button></div>`, () => {
+    $('dHome').onclick = () => { closeModal(); showView('home'); };
     $('dNew').onclick = () => { closeModal(); newGame(G.level || 1); };
-    $('dShare').onclick = sharePuzzle;
+    $('dShare').onclick = () => sharePuzzle();
   });
 }
 /* ---------- menu ---------- */
 function openMenu() {
   const it = (id, t, small) => `<button class="mi" id="${id}">${esc(t)}${small ? `<small>${esc(small)}</small>` : ''}</button>`;
-  openModal(`${mhead('Menu')}<div class="menu">${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${it('mShare', 'Share puzzle', 'link')}${it('mExport', 'Export as text')}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${it('mRestart', 'Restart this puzzle')}${it('mReveal', 'Show solution', 'asks first')}</div><p style="color:var(--muted);font-size:12.5px;text-align:center;margin-top:10px">Version ${APP_VERSION}</p>`, () => {
-    $('mNew').onclick = openNew; $('mDaily').onclick = openDaily; $('mPractice').onclick = openPractice; $('mImport').onclick = openImport; $('mExport').onclick = openExport; $('mShare').onclick = sharePuzzle;
+  openModal(`${mhead('Menu')}<div class="menu">${UI.view === 'game' ? it('mHome', 'Home') : ''}${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${UI.view === 'game' && G ? it('mShare', 'Share puzzle', 'link') + it('mExport', 'Export as text') : ''}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${UI.view === 'game' && G ? it('mRestart', 'Restart this puzzle') + it('mReveal', 'Show solution', 'asks first') : ''}</div><p style="color:var(--muted);font-size:12.5px;text-align:center;margin-top:10px">Version ${APP_VERSION}</p>`, () => {
+    $('mNew').onclick = openNew; if ($('mShare')) $('mShare').onclick = () => sharePuzzle(); if ($('mHome')) $('mHome').onclick = () => { closeModal(); showView('home'); }; $('mDaily').onclick = openDaily; $('mPractice').onclick = openPractice; $('mImport').onclick = openImport; if ($('mExport')) $('mExport').onclick = openExport;
     $('mStats').onclick = openStats; $('mSettings').onclick = openSettings;
-    $('mRestart').onclick = () => confirmBox('Restart this puzzle?', 'Clears your digits, notes and colours and resets the timer.', 'Restart', () => {
+    if ($('mRestart')) $('mRestart').onclick = () => confirmBox('Restart this puzzle?', 'Clears your digits, notes and colours and resets the timer.', 'Restart', () => {
       const p = { givens: G.givens, solution: G.solution, level: G.level, score: G.info.score, hardest: G.info.hardest, counts: G.info.counts };
       startGame(p, G.kind, { date: G.date, tech: G.tech, beat: G.beat });
     });
-    $('mReveal').onclick = () => { if (!hasSol() || G.done) { closeModal(); return; } confirmBox('Show the solution?', 'This ends the game. It won’t count as a win and resets the streak for this level.', 'Show solution', reveal); };
+    if ($('mReveal')) $('mReveal').onclick = () => { if (!hasSol() || G.done) { closeModal(); return; } confirmBox('Show the solution?', 'This ends the game. It won’t count as a win and resets the streak for this level.', 'Show solution', reveal); };
   });
 }
 function reveal() {
@@ -1897,6 +1981,7 @@ function reveal() {
   G.counted = true;
   for (let i = 0; i < 81; i++) G.vals[i] = sol(i);
   G.done = true; G.revealed = true; UI.hint = null; UI.sel = new Set(); UI.cur = -1;
+  addHistory(true);
   saveGame(true); render();
 }
 /* ---------- share links ----------
@@ -1904,12 +1989,15 @@ function reveal() {
    so it works offline-first with no server. Off GitHub Pages (e.g. inside claude.ai) links
    point at the public copy so friends can open them. */
 const SHARE_BASE = /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://jfattal123.github.io/Sudoku/';
-function sharePuzzle() {
-  if (!G || UI.editing || !hasSol()) { toast('Nothing to share yet'); return; }
-  const withTime = G.done && !G.revealed;
-  const url = SHARE_BASE + '?p=' + G.givens + (withTime ? '&t=' + Math.round(G.elapsed / 1000) : '');
-  const lv = LEVELS[G.level] || '';
-  const text = withTime ? `I solved this ${lv} sudoku in ${fmt(G.elapsed)}. Can you beat it?` : `Try this ${lv} sudoku:`;
+function sharePuzzle(h) {
+  if (!h) {
+    if (!G || UI.editing || !hasSol()) { toast('Nothing to share yet'); return; }
+    h = { givens: G.givens, level: G.level, time: G.done && !G.revealed ? Math.round(G.elapsed / 1000) : 0 };
+  }
+  const withTime = !!h.time;
+  const url = SHARE_BASE + '?p=' + h.givens + (withTime ? '&t=' + h.time : '');
+  const lv = LEVELS[h.level] || '';
+  const text = withTime ? `I solved this ${lv} sudoku in ${fmt(h.time * 1000)}. Can you beat it?` : `Try this ${lv} sudoku:`;
   const native = !!navigator.share;
   openModal(`${mhead('Share puzzle')}<p>Anyone who opens the link gets this exact puzzle${withTime ? ', with your time to beat' : ''}.</p><input type="text" readonly id="shUrl" value="${esc(url)}">
     <div class="mrow">${native ? '<button class="btn pri" id="shNative">Share…</button>' : ''}<a class="btn ${native ? '' : 'pri'}" id="shWa" href="https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost" id="shCopy">Copy link</button></div>`, () => {
@@ -1929,7 +2017,7 @@ function readSharedLink() {
   const t = /[?#&]t=(\d+)/.exec(src);
   const givens = m[1].replace(/\./g, '0'), beat = t ? +t[1] : 0;
   try { history.replaceState(null, '', location.pathname); } catch (_) {}
-  if (G && G.givens === givens && !UI.editing) { toast('This shared puzzle is already open'); return true; }
+  if (G && G.givens === givens && !UI.editing) { showView('game'); toast(G.done ? 'You’ve already solved this one' : 'This shared puzzle is already open'); return true; }
   const go = () => openShared(givens, beat);
   if (G && G.counted && !G.done && !UI.editing) confirmBox('Open the shared puzzle?', 'It replaces the game you’re playing, which will count as abandoned.', 'Open it', go);
   else go();
@@ -1937,12 +2025,137 @@ function readSharedLink() {
 }
 function openShared(givens, beat) {
   generateFg({ type: 'analyse', vals: Array.from(givens, c => +c) }, 'Opening shared puzzle…', '', r => {
-    if (r.status !== 'ok') { toast('That link doesn’t hold a valid puzzle. ' + r.text); render(); return; }
+    if (r.status !== 'ok') { toast('That link doesn’t hold a valid puzzle. ' + r.text); showView('home'); return; }
     startGame(r.puzzle, 'shared', { beat });
     toast(beat ? `${LEVELS[r.puzzle.level]} · time to beat ${fmt(beat * 1000)}` : `Shared ${LEVELS[r.puzzle.level]} puzzle`);
   });
 }
 window.addEventListener('hashchange', readSharedLink);
+
+/* ===================== HOME VIEW =====================
+   Continue card, level picker, today's dailies with a week strip,
+   quick tools, and recently solved puzzles. */
+let history_ = store.get('history', []);
+function addHistory(revealed) {
+  history_.unshift({ givens: G.givens, level: G.level, kind: G.kind, tech: G.tech || null, time: Math.round(G.elapsed / 1000), revealed: !!revealed,
+    assisted: isAssisted(), score: revealed ? 0 : (G.score || 0), when: Date.now(), beat: G.beat || 0 });
+  history_ = history_.slice(0, 30);
+  store.set('history', history_);
+}
+function showView(v, push) {
+  const was = UI.view;
+  UI.view = v;
+  document.body.dataset.view = v;
+  $('home').hidden = v !== 'home';
+  if (v === 'game') {
+    lastTick = performance.now();
+    if (was !== 'game' && push !== false) { try { history.pushState({ sdk: 'game' }, ''); } catch (_) {} }
+    render();
+  } else {
+    UI.hint = null;
+    if (UI.paused) { UI.paused = false; hideCover(); }
+    if (G) saveGame(true);
+    render(); renderHome();
+    window.scrollTo(0, 0);
+    if (was === 'game' && push !== false && history.state && history.state.sdk === 'game') { try { history.back(); } catch (_) {} }
+  }
+}
+// phone back gesture / button: game -> home instead of leaving the app
+window.addEventListener('popstate', () => { if (UI.view === 'game' && $('back').hidden) showView('home', false); else if (!$('back').hidden) closeModal(); });
+
+function miniBoard(g) {
+  let t = '';
+  for (let i = 1; i < 9; i++) {
+    const w = i % 3 ? 'mt' : 'mk', p = i * 10;
+    t += `<line class="${w}" x1="${p}" y1="0" x2="${p}" y2="90"/><line class="${w}" x1="0" y1="${p}" x2="90" y2="${p}"/>`;
+  }
+  for (let i = 0; i < 81; i++) {
+    const v = g.vals[i]; if (!v) continue;
+    t += `<text x="${COL[i] * 10 + 5}" y="${ROW[i] * 10 + 5.4}" class="${g.givens[i] !== '0' ? 'mg' : 'me'}">${v}</text>`;
+  }
+  return `<svg class="mini" viewBox="-1 -1 92 92" aria-hidden="true"><rect x="0" y="0" width="90" height="90" rx="2" class="mbg"/>${t}<rect x="0" y="0" width="90" height="90" rx="2" class="mframe"/></svg>`;
+}
+const LV_SHORT = ['', 'Singles only', 'Locked candidates', 'Pairs, triples, quads', 'Wings, fish, kites', 'Colouring, chains, UR', 'Guessing allowed'];
+function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dailyDoneOn(key) { const dn = daily.done || {}; return [1, 2, 3, 4, 5].some(l => dn[key + '-' + l] != null); }
+function dailyStreak() {
+  const d = new Date(); let n = 0;
+  if (!dailyDoneOn(dayKey(d))) d.setDate(d.getDate() - 1); // today not done yet doesn't break the streak
+  while (dailyDoneOn(dayKey(d)) && n < 3650) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function ago(ts) {
+  const d = new Date(ts), now = new Date(), days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  if (days === 0) return 'Today ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
+  return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+}
+function greeting() { const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+function renderHome() {
+  if (UI.view !== 'home') return;
+  const D = dailyFor(today());
+  let won = 0, played = 0; for (const l in stats) { won += stats[l].won || 0; played += stats[l].played || 0; }
+  const ds = dailyStreak();
+  const last = settings.lastLevel || 2;
+  // hero: continue the game in progress, or quick start
+  let hero;
+  const live = G && !G.done && G.kind !== 'edit';
+  if (live) {
+    let empty = 0, filled = 0;
+    for (let i = 0; i < 81; i++) if (G.givens[i] === '0') { empty++; if (G.vals[i]) filled++; }
+    const pct = empty ? Math.round(filled / empty * 100) : 0;
+    const kind = G.kind === 'daily' ? 'Daily · ' : G.kind === 'practice' ? 'Practice · ' : G.kind === 'shared' ? 'Shared · ' : G.kind === 'import' ? 'Imported · ' : '';
+    const what = G.kind === 'practice' && TECH[G.tech] ? TECH[G.tech].name : LEVELS[G.level] || '';
+    hero = `<div class="hero">${miniBoard(G)}<div class="hbody"><div class="eyebrow">Continue</div><h2>${esc(kind + what)}</h2>
+      <div class="meta">${fmt(G.elapsed)} · ${pct}% filled${G.mistakes && settings.mistakeCounter ? ' · ✕ ' + G.mistakes : ''}${G.beat ? ' · beat ' + fmt(G.beat * 1000) : ''}</div>
+      <div class="prog"><i style="width:${pct}%"></i></div><button class="btn pri" data-h="continue">Continue</button></div></div>`;
+  } else {
+    hero = `<div class="hero welcome"><div class="hbody"><div class="eyebrow">${esc(greeting())}</div><h2>${won ? `${won} puzzle${won > 1 ? 's' : ''} solved` : 'Ready for a puzzle?'}</h2>
+      <div class="meta">${ds ? `Daily streak: ${ds} day${ds > 1 ? 's' : ''}` : 'Pick a level below, or try today’s daily.'}</div>
+      <button class="btn pri" data-h="level" data-l="${last}">New ${esc(LEVELS[last])} game</button></div>${G && G.done ? miniBoard(G) : ''}</div>`;
+  }
+  const levels = [1, 2, 3, 4, 5, 6].map(l => {
+    const s = stats[l], n = (cache[l] || []).length;
+    return `<button class="lv" data-h="level" data-l="${l}"><span class="pips">${'<i class="on"></i>'.repeat(l)}${'<i></i>'.repeat(6 - l)}</span><b>${LEVELS[l]}</b><span>${esc(LV_SHORT[l])}</span><em>${s && s.best ? 'Best ' + fmt(s.best * 1000) : n ? 'Ready' : ''}</em></button>`;
+  }).join('');
+  const dn = daily.done || {};
+  const dailies = [1, 2, 3, 4, 5].map(l => {
+    const t = dn[D.date + '-' + l], cur = G && G.kind === 'daily' && G.date === D.date && G.level === l && !G.done;
+    return `<button class="dt${t != null ? ' done' : ''}${cur ? ' cur' : ''}" data-h="daily" data-l="${l}"><b>${LEVELS[l]}</b><span>${t != null ? '✓ ' + fmt(t * 1000) : cur ? 'In progress' : 'Play'}</span></button>`;
+  }).join('');
+  const week = [];
+  for (let k = 6; k >= 0; k--) {
+    const d = new Date(); d.setDate(d.getDate() - k);
+    const key = dayKey(d), on = dailyDoneOn(key);
+    week.push(`<div class="wd${on ? ' on' : ''}${k === 0 ? ' today' : ''}"><i>${on ? '✓' : ''}</i>${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</div>`);
+  }
+  const tiles = [['practice', 'focus', 'Learn', 'Technique practice'], ['import', 'fill', 'Import', 'Paste or type'], ['stats', 'chart', 'Stats', played ? `${won}/${played} won` : 'No games yet'], ['settings', 'gear', 'Settings', settings.autoNotes === 'live' ? 'Full assist' : 'Assists, display']]
+    .map(t => `<button class="tile" data-h="${t[0]}">${icon(t[1])}<b>${t[2]}</b><span>${esc(t[3])}</span></button>`).join('');
+  const recent = history_.slice(0, 6).map((h, i) => {
+    const kind = h.kind === 'daily' ? 'Daily' : h.kind === 'shared' ? 'Shared' : h.kind === 'practice' ? 'Practice' : h.kind === 'import' ? 'Imported' : '';
+    const what = h.kind === 'practice' && TECH[h.tech] ? TECH[h.tech].name : LEVELS[h.level] || '';
+    return `<div class="rc"><span class="lvdot l${h.level}">${(LEVELS[h.level] || '?')[0]}</span><div class="rmain"><b>${esc(what)}${kind ? ` <small>${kind}</small>` : ''}</b><span>${esc(ago(h.when))}${h.revealed ? ' · revealed' : h.assisted ? ' · assisted' : ''}${h.beat && !h.revealed ? (h.time < h.beat ? ' · beat their time' : ' · their time stood') : ''}</span></div><div class="rtime">${h.revealed ? '—' : fmt(h.time * 1000)}</div>${h.revealed ? '' : `<button class="ib sm" data-h="share" data-i="${i}" aria-label="Share this puzzle">${icon('share')}</button>`}</div>`;
+  }).join('');
+  $('home').innerHTML = `<div class="hwrap">${hero}
+    <div class="sec"><h3>New game</h3><span>Graded by the hardest technique needed</span></div><div class="levels">${levels}</div>
+    <div class="sec"><h3>Today’s dailies</h3><span>${ds ? `${ds}-day streak` : 'Same puzzles for everyone'}</span></div><div class="daily">${dailies}</div><div class="week">${week.join('')}</div>
+    <div class="sec"><h3>More</h3></div><div class="tiles">${tiles}</div>
+    <div class="sec"><h3>Recent</h3>${history_.length ? `<span>${history_.length} solved here</span>` : ''}</div>${recent || '<p class="empty">Puzzles you finish will appear here, ready to share.</p>'}
+  </div>`;
+}
+function onHomeClick(e) {
+  const b = e.target.closest('[data-h]'); if (!b) return;
+  const a = b.dataset.h, l = +b.dataset.l;
+  if (a === 'continue') showView('game');
+  else if (a === 'level') newGame(l);
+  else if (a === 'daily') startDaily(l);
+  else if (a === 'practice') openPractice();
+  else if (a === 'import') openImport();
+  else if (a === 'stats') openStats();
+  else if (a === 'settings') openSettings();
+  else if (a === 'share') { const h = history_[+b.dataset.i]; if (h) sharePuzzle({ givens: h.givens, level: h.level, time: h.time }); }
+}
 
 /* ---------- debug / self-test ---------- */
 let brandTaps = [];
@@ -1960,6 +2173,8 @@ function openDebug() {
   });
 }
 $('newBtn').onclick = openNew;
+$('homeBtn').onclick = () => showView('home');
+$('home').addEventListener('click', onHomeClick);
 $('settingsBtn').onclick = openSettings;
 $('menuBtn').onclick = openMenu;
 $('pauseBtn').onclick = pauseToggle;
@@ -1967,12 +2182,9 @@ $('pauseBtn').onclick = pauseToggle;
 /* ===================== BOOT ===================== */
 applyTheme();
 if (G && G.kind === 'edit') G = null;
-if (G) { render(); }
-else {
-  const p = cacheTake(1);
-  if (p) startGame(p, 'normal');
-  else { G = newGameState(E.generate(1, { symmetric: settings.symmetric }), 'normal'); G.level = 1; render(); saveGame(true); }
-}
+document.body.dataset.view = 'home';
+showView('home', false);
+if (G) render();
 readSharedLink();
 setTimeout(bgFill, 1200);
 window.__sdk = { E, get G() { return G; }, UI, settings };
