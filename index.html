@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sudoku</title>
 <meta name="claude:search" content="A calm, offline Sudoku game with five graded difficulty levels, daily puzzles and a technique practice mode. Players fill a 9×9 grid using pen and pencil notes, with optional auto-notes, highlighting, mistake checking and step-by-step hints that teach named solving techniques such as X-Wing and XY-Wing. Clean minimal board with light and dark themes; works on phones and desktops.">
 <link rel="manifest" href="manifest.json">
@@ -52,6 +52,8 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent;overflow-x:clip;overscroll-behavior:none}
 button{font:inherit;color:inherit}
+button,a,label,select{touch-action:manipulation}
+.modal:focus{outline:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- header ---------- */
@@ -88,10 +90,16 @@ button{font:inherit;color:inherit}
 <style>
 /* ---------- layout + board ---------- */
 .layout{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 8px calc(10px + env(safe-area-inset-bottom));max-width:1040px;margin:0 auto}
-.layout{--board:min(calc(100vw - 16px), calc(100dvh - 286px), 560px)}
+.layout{--board:min(calc(100vw - 16px), calc(100vh - 286px), 560px);--board:min(calc(100vw - 16px), calc(100dvh - 286px), 560px)}
 @media (min-width:820px) and (min-height:520px){
   .layout{flex-direction:row;align-items:flex-start;justify-content:center;gap:28px;padding-top:6px;--board:min(calc(100dvh - 84px), calc(100vw - 420px), 660px)}
   .side{width:340px}
+}
+/* phone on its side: board left, controls right */
+@media (orientation:landscape) and (max-height:519px){
+  .layout{flex-direction:row;align-items:flex-start;justify-content:center;gap:14px;padding-top:0;--board:min(calc(100vh - 62px), calc(100vw - 330px));--board:min(calc(100dvh - 62px), calc(100vw - 330px))}
+  .layout .side{width:min(360px,calc(100vw - var(--board) - 34px));gap:6px}
+  .top{padding-block:4px 2px}
 }
 .bwrap{position:relative;width:var(--board);height:var(--board);flex:none}
 .board{width:100%;height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:2px;background:var(--thick);border:2px solid var(--thick);border-radius:6px;overflow:hidden;box-shadow:var(--shadow);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -118,6 +126,7 @@ button{font:inherit;color:inherit}
 .n i{font-style:normal;display:grid;place-items:center;visibility:hidden;border-radius:50%;margin:3%}
 .n i.on{visibility:visible}
 .n i.ghost{visibility:visible;opacity:.45}
+.n i.ghost[class*=h-]{opacity:1}
 .n i.hl{background:var(--note-hl);color:var(--ink);font-weight:700}
 .n i.k1{background:var(--m1);color:#fff}.n i.k2{background:var(--m2);color:#fff}.n i.k3{background:var(--m3);color:#fff}
 .n i.ks{text-decoration:line-through;text-decoration-thickness:2px;opacity:.45}
@@ -137,7 +146,7 @@ button{font:inherit;color:inherit}
 .cover p{margin:0 0 14px;color:var(--muted)}
 .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--soft);border-top-color:var(--accent);animation:spin 1s linear infinite;margin:0 auto 12px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.bwrap.paused .board .cell>*{visibility:hidden}
+.bwrap.paused .board .cell *{visibility:hidden!important}
 </style>
 
 <style>
@@ -181,9 +190,10 @@ body[data-view=home] .top{max-width:680px}
 .dt.done{background:var(--accent-soft)}.dt.done span{color:var(--accent);font-weight:700}
 .dt.cur{outline:2px solid var(--accent)}
 .week{display:flex;justify-content:space-between;margin-top:8px;background:var(--panel);border-radius:14px;padding:10px 14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.wd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.wd{border:0;background:none;padding:2px 4px;min-width:38px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
 .wd i{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-style:normal;font-size:12px;color:var(--accent-ink);font-weight:700}
 .wd.on i{background:var(--accent)}
+.wd.late i{background:var(--accent-soft);color:var(--accent)}
 .wd.today{color:var(--ink);font-weight:700}.wd.today i{box-shadow:0 0 0 2px var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 @media (max-width:420px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -193,6 +203,10 @@ body[data-view=home] .top{max-width:680px}
 .rc{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:14px;padding:9px 8px 9px 12px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .lvdot{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none;background:var(--accent-soft);color:var(--accent)}
 .lvdot.l4,.lvdot.l5,.lvdot.l6{background:var(--accent);color:var(--accent-ink)}
+.rgo{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;cursor:pointer;color:var(--ink);min-height:40px}
+.link{margin-left:auto;border:0;background:none;color:var(--accent);font-weight:650;font-size:14px;cursor:pointer;min-height:40px;margin-block:-10px;padding:0 2px}
+.hist .rc{background:var(--soft)}
+.home button:focus-visible,.modal button:focus-visible,.modal a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rmain{flex:1}.rmain b{display:block;font-size:14.5px}.rmain b small{color:var(--muted);font-weight:600;font-size:12px;margin-left:4px}
 .rmain span{display:block;font-size:12.5px;color:var(--muted)}
 .rtime{font-weight:700;font-size:15px}
@@ -203,7 +217,7 @@ body[data-view=home] .top{max-width:680px}
 
 <main class="layout" id="layout">
   <div class="bwrap" id="bwrap">
-    <div class="board" id="board" role="grid" aria-label="Sudoku grid"></div>
+    <div class="board" id="board" role="group" aria-label="Sudoku grid"></div>
     <div class="cover" id="cover" hidden></div>
   </div>
   <section class="side" id="side">
@@ -219,7 +233,7 @@ body[data-view=home] .top{max-width:680px}
 .tog.on{background:var(--accent);color:var(--accent-ink)}
 .pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
 @media (min-width:820px) and (min-height:520px){ .pad{grid-template-columns:repeat(3,1fr);gap:8px} .key{height:66px!important} .key b{font-size:30px!important} }
-.key{position:relative;height:56px;border:0;border-radius:12px;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--accent);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.key{position:relative;height:clamp(54px,9vh,76px);border:0;border-radius:12px;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--accent);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .key b{font-size:26px;font-weight:500;line-height:1}
 .key small{font-size:11px;color:var(--muted);line-height:1}
 .key:active{transform:scale(.96)}
@@ -227,6 +241,9 @@ body[data-view=home] .top{max-width:680px}
 .key.lk{background:var(--accent);color:var(--accent-ink)}.key.lk small{color:var(--accent-ink)}
 .pad.notes .key b{font-size:20px;font-weight:600;color:var(--note)}
 .pad.mark .key b{color:var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:8px 8px 8px 14px;font-size:14px;line-height:1.35;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.bar[hidden]{display:none}.bar span{flex:1}.bar .btn{flex:none}
+.bar.good{background:var(--accent-soft)}.bar.good span{font-weight:650}
 .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .act{border:0;border-radius:12px;background:transparent;min-height:52px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;color:var(--muted);font-weight:600}
 .act:hover{background:var(--soft)}
@@ -247,7 +264,11 @@ body[data-view=home] .top{max-width:680px}
 .hint p{margin:6px 0 10px;font-size:14px;line-height:1.5}
 .hint .row{flex-wrap:wrap}
 @media (max-width:819px), (max-height:519px){
-  .hint{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;max-height:44vh;overflow:auto}
+  /* sits over the controls, never over the board */
+  .hint{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;max-height:max(150px,calc(100vh - var(--board) - 76px));overflow:auto}
+}
+@media (orientation:landscape) and (max-height:519px){
+  .hint{left:calc(var(--board) + 28px);max-height:calc(100vh - 62px)}
 }
 .editbar{background:var(--panel);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);font-size:14px}
 .editbar[hidden]{display:none}
@@ -257,7 +278,7 @@ body[data-view=home] .top{max-width:680px}
       <div class="row"><button class="btn pri small" id="editOk">Validate &amp; play</button><button class="btn ghost small" id="editCancel">Cancel</button></div>
     </div>
     <div class="row">
-      <div class="seg" id="toolSeg" role="radiogroup" aria-label="Input tool">
+      <div class="seg" id="toolSeg" role="group" aria-label="Input tool">
         <button data-tool="pen" class="on">Pen</button><button data-tool="notes">Notes</button><button data-tool="mark">Mark</button>
       </div>
       <button class="tog" id="lockBtn" aria-label="Number-first mode" title="Number-first: pick a digit, then tap cells (L)"></button>
@@ -265,11 +286,12 @@ body[data-view=home] .top{max-width:680px}
     </div>
     <div class="swatch" id="swatches" hidden>
       <span>Cell:</span>
-      <button class="sw" data-cc="0" aria-label="No colour"></button><button class="sw c1" data-cc="1" aria-label="Colour 1"></button><button class="sw c2" data-cc="2" aria-label="Colour 2"></button><button class="sw c3" data-cc="3" aria-label="Colour 3"></button><button class="sw c4" data-cc="4" aria-label="Colour 4"></button>
+      <button class="sw" data-cc="0" aria-label="No colour"></button><button class="sw c1" data-cc="1" aria-label="Orange"></button><button class="sw c2" data-cc="2" aria-label="Green"></button><button class="sw c3" data-cc="3" aria-label="Blue"></button><button class="sw c4" data-cc="4" aria-label="Pink"></button>
       <span class="legend">Digit taps cycle note: <i style="background:var(--m1)">1</i><i style="background:var(--m2)">2</i><i style="background:var(--m3)">3</i> <s>struck</s></span>
     </div>
     <div class="pad" id="pad"></div>
     <div class="acts" id="acts"></div>
+    <div class="bar" id="bar" hidden aria-live="polite"></div>
     <div class="hint" id="hint" hidden aria-live="polite"></div>
   </section>
 </main>
@@ -326,7 +348,7 @@ pre.log{background:var(--soft);border-radius:12px;padding:10px;font-size:12px;ma
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:90;max-width:min(92vw,460px);text-align:center;box-shadow:var(--shadow);animation:rise .2s ease}
 .toast[hidden]{display:none}
 </style>
-<div class="back" id="back" hidden><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+<div class="back" id="back" hidden><div class="modal" id="modal" tabindex="-1" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script>
@@ -1047,7 +1069,7 @@ function SudokuEngine() {
    ===================================================================== */
 (function () {
 'use strict';
-const APP_VERSION = '4';
+const APP_VERSION = '5';
 const E = SudokuEngine();
 const { PEERS, ROW, COL, BOX, UNITS, DIGS, POP, cn, LEVELS, TECHS, TECH } = E;
 const $ = id => document.getElementById(id);
@@ -1066,7 +1088,7 @@ const DEFAULTS = {
   autoNotes: 'off', autoClear: true, mistakes: 'instant', mistakeCounter: false, remaining: true,
   hlRowCol: true, hlBox: true, hlSame: true, hlNotes: true, hlBival: false, hlConflicts: true, focus: false,
   inputMode: 'cell', longPress: true,
-  theme: 'system', highContrast: false, cbPalette: false, largeNotes: false, boldDigits: false, showTimer: true, symmetric: true,
+  theme: 'system', highContrast: false, cbPalette: false, largeNotes: false, boldDigits: false, showTimer: true, symmetric: true, keepAwake: true,
 };
 let settings = Object.assign({}, DEFAULTS, store.get('settings', {}));
 const SCHEMA = [
@@ -1093,6 +1115,7 @@ const SCHEMA = [
     { k: 'highContrast', t: 'High contrast' }, { k: 'cbPalette', t: 'Colour-blind-safe colours' },
     { k: 'largeNotes', t: 'Larger notes' }, { k: 'boldDigits', t: 'Bold digits' },
     { k: 'showTimer', t: 'Show timer' },
+    { k: 'keepAwake', t: 'Keep screen on while playing', d: 'Lets go after 10 minutes without a tap' },
     { k: 'symmetric', t: 'Symmetric puzzles', d: 'New puzzles have rotationally symmetric givens' },
   ] },
 ];
@@ -1174,19 +1197,27 @@ function runJob(msg, onLog) {
 const CACHE_N = { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2 };
 let cache = store.get('cache', {});
 function cacheTake(l) { const a = cache[l] || []; const p = a.shift(); cache[l] = a; store.set('cache', cache); return p; }
-let bg = null, bgBusy = false;
+let bg = null, bgBusy = false, cacheGen = 0, bgFails = 0;
+/* If the background worker dies, start another rather than stalling for good. */
+function bgWorker() {
+  const w = newWorker();
+  w.onerror = () => { w.terminate(); if (bg === w) { bg = null; bgBusy = false; if (++bgFails < 4) setTimeout(bgFill, 3000); } };
+  return w;
+}
+function clearCache() { cache = {}; cacheGen++; store.set('cache', cache); setTimeout(bgFill, 300); }
 function bgFill() {
   if (bgBusy) return;
   let lv = 0;
   for (let l = 1; l <= 6; l++) if ((cache[l] || []).length < CACHE_N[l]) { lv = l; break; }
   if (!lv) { prepDailies(); return; }
-  if (!bg) bg = newWorker();
+  if (!bg) bg = bgWorker();
   bgBusy = true;
-  const id = ++reqId;
+  const id = ++reqId, gen = cacheGen;
   bg.onmessage = e => {
     if (e.data.id !== id) return;
     bgBusy = false;
-    if (e.data.result) { (cache[lv] = cache[lv] || []).push(e.data.result); store.set('cache', cache); if (UI.view === 'home' && $('back').hidden) renderHome(); }
+    if (gen !== cacheGen) { setTimeout(bgFill, 250); return; } // cache was cleared meanwhile
+    if (e.data.result) { (cache[lv] = cache[lv] || []).push(e.data.result); store.set('cache', cache); markReady(lv); }
     setTimeout(bgFill, 250);
   };
   bg.postMessage({ id, type: 'gen', level: lv, symmetric: settings.symmetric });
@@ -1195,11 +1226,11 @@ function bgFill() {
 /* ---------- daily puzzles (seeded by local date, one per level) ---------- */
 function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 let daily = store.get('daily', {});
-function dailyFor(date) { if (daily.date !== date) daily = { date, p: {}, done: daily.done || {} }; return daily; }
+function dailyFor(date) { if (daily.date !== date) daily = { date, p: {}, done: daily.done || {}, late: daily.late || {} }; return daily; }
 function prepDailies() {
   const D = dailyFor(today());
   for (let l = 1; l <= 5; l++) if (!D.p[l]) {
-    if (!bg) bg = newWorker();
+    if (!bg) bg = bgWorker();
     bgBusy = true;
     const id = ++reqId;
     bg.onmessage = e => { if (e.data.id !== id) return; bgBusy = false; if (e.data.result) { D.p[l] = e.data.result; store.set('daily', daily); } setTimeout(bgFill, 250); };
@@ -1215,7 +1246,8 @@ function prepDailies() {
    Every change goes through setK() inside a transaction for undo/redo. */
 let G = store.get('game', null);
 if (G && (!G.vals || G.vals.length !== 81)) G = null;
-const UI = { sel: new Set(), cur: -1, tool: 'pen', lock: 0, hint: null, paused: false, job: null, lastDigit: 0, editing: false, flash: null, view: 'home' };
+const UI = { sel: new Set(), cur: -1, tool: 'pen', lock: 0, hint: null, paused: false, job: null, lastDigit: 0, editing: false, view: 'home', closedHint: null, applying: false };
+const busy = () => UI.paused || !!UI.job;
 const ARR = k => [G.vals, G.notes, G.elim, G.marks, G.ccol][k];
 let tx = null;
 function begin() { tx = []; }
@@ -1224,61 +1256,162 @@ function setK(k, i, v) {
   if (a[i] === v) return;
   tx.push([k, i, a[i], v]);
   a[i] = v;
-  if (k === 0 && G.checkWrong && G.checkWrong.length) G.checkWrong = G.checkWrong.filter(x => x !== i);
+  touched(k, i);
+}
+/* A cell that changed is no longer what "Check" looked at, so drop its flag. */
+function touched(k, i) {
+  if (k === 0) G.checkWrong = (G.checkWrong || []).filter(x => x !== i);
+  if (k <= 1) G.checkNotes = (G.checkNotes || []).filter(x => x !== i);
 }
 function commit() {
   const t = tx; tx = null;
-  if (t && t.length) {
+  const changed = !!(t && t.length);
+  if (changed) {
     G.undo.push(t); G.redo = [];
     if (!G.counted && countsForStats()) { G.counted = true; lvStats(G.level).played++; saveStats(); }
+    UI.closedHint = null;
+    checkGoal(t);
   }
   UI.hint = null;
-  afterChange(t && t.length);
+  afterChange(changed);
+  if (changed && !G.done) celebrate(t);
 }
-function undo() { if (!G || !G.undo.length || G.done) return; const t = G.undo.pop(); for (let j = t.length - 1; j >= 0; j--) ARR(t[j][0])[t[j][1]] = t[j][2]; G.redo.push(t); UI.hint = null; afterChange(true); }
-function redo() { if (!G || !G.redo.length || G.done) return; const t = G.redo.pop(); for (const c of t) ARR(c[0])[c[1]] = c[3]; G.undo.push(t); UI.hint = null; afterChange(true); }
+/* Merge everything after index n into one undo step (a drag is one action). */
+function mergeUndo(n) { if (G && G.undo.length > n + 1) G.undo.push([].concat(...G.undo.splice(n))); }
+function stepHistory(from, to, back) {
+  if (!G || !G[from].length || G.done || busy()) return;
+  const t = G[from].pop();
+  for (const c of back ? t.slice().reverse() : t) { ARR(c[0])[c[1]] = c[back ? 2 : 3]; touched(c[0], c[1]); }
+  G[to].push(t);
+  if (live()) refreshLive();
+  UI.hint = null; UI.closedHint = null;
+  afterChange(true);
+}
+const undo = () => stepHistory('undo', 'redo', true);
+const redo = () => stepHistory('redo', 'undo', false);
 
 const isGiven = i => G.givens[i] !== '0';
 const sol = i => +G.solution[i];
 const hasSol = () => G && G.solution && G.solution.length === 81;
-const countsForStats = () => G.kind === 'normal' || G.kind === 'daily' || G.kind === 'shared';
+const countsForStats = g => { g = g || G; return !g.replay && (g.kind === 'normal' || g.kind === 'daily' || g.kind === 'shared'); };
 function legal() { return E.legalMasks(G.vals); }
 const live = () => settings.autoNotes === 'live' && !UI.editing;
 function syncLive() {
   const L = legal();
   for (let i = 0; i < 81; i++) if (!G.vals[i]) setK(1, i, L[i] & ~G.elim[i]);
 }
+/* Same, outside undo: used when a game is loaded or the setting changes. */
+function refreshLive() { const L = legal(); for (let i = 0; i < 81; i++) if (!G.vals[i]) G.notes[i] = L[i] & ~G.elim[i]; }
+/* Turn Live on for a game with hand-made notes. If most cells were pencilled in,
+   missing candidates are the player's eliminations and are kept; sparse marks
+   aren't, and an elimination of the right digit never is. */
+function adoptLive() {
+  const L = legal(); let empty = 0, noted = 0;
+  for (let i = 0; i < 81; i++) if (!G.vals[i]) { empty++; if (G.notes[i]) noted++; }
+  const keep = noted >= empty * .8;
+  for (let i = 0; i < 81; i++) {
+    if (G.vals[i]) continue;
+    const e = keep && G.notes[i] ? L[i] & ~G.notes[i] : 0;
+    G.elim[i] = hasSol() && e & bit(sol(i)) ? 0 : e;
+  }
+  refreshLive(); G.assists.live = true;
+}
+function solvedBefore(givens, date, level) {
+  return history_.some(h => h.givens === givens && h.kind !== 'practice') || !!(date && (daily.done || {})[date + '-' + level] != null);
+}
 function newGameState(p, kind, extra) {
   extra = extra || {};
   const vals = Array.from(p.givens, ch => +ch);
   return {
-    v: 3, id: Date.now(), kind, level: p.level || 0, date: extra.date || null, tech: extra.tech || null, beat: extra.beat || 0,
+    v: 5, id: Date.now(), kind, level: p.level || 0, date: extra.date || null, started: today(), tech: extra.tech || null, beat: extra.beat || 0,
+    replay: kind !== 'practice' && kind !== 'edit' && solvedBefore(p.givens, extra.date, p.level),
+    cands: extra.cands || null, goal: null, found: '',
     givens: p.givens, solution: p.solution || '', info: { score: p.score || 0, hardest: p.hardest || null, counts: p.counts || {} },
     vals, notes: new Array(81).fill(0), elim: new Array(81).fill(0), marks: new Array(810).fill(0), ccol: new Array(81).fill(0),
     undo: [], redo: [], elapsed: 0, mistakes: 0, assists: { hints: 0, fill: 0, fix: 0, checks: 0, live: false, prefill: false }, done: false, revealed: false, counted: false, checkWrong: [], checkNotes: [],
   };
 }
-function abandonCurrent() {
-  if (G && G.counted && !G.done && countsForStats()) { lvStats(G.level).streak = 0; saveStats(); }
-}
-function startGame(p, kind, extra) {
-  abandonCurrent();
-  UI.editing = false;
-  G = newGameState(p, kind, extra);
-  if (extra && extra.cands) { // practice: position + its candidate state
-    for (let i = 0; i < 81; i++) if (!G.vals[i]) G.notes[i] = extra.cands[i];
-    const L = legal();
-    for (let i = 0; i < 81; i++) if (!G.vals[i]) G.elim[i] = L[i] & ~G.notes[i];
+/* Starting notes for a fresh grid, according to the settings. */
+function initNotes() {
+  const L = legal();
+  if (G.cands) { // practice: the position comes with its candidate state
+    for (let i = 0; i < 81; i++) if (!G.vals[i]) { G.notes[i] = G.cands[i]; G.elim[i] = L[i] & ~G.cands[i]; }
+    const st = E.nextStep(E.stateFrom(G.vals, G.cands));
+    if (st && st.id === G.tech) G.goal = { place: st.place, elim: st.elim };
   } else if (settings.autoNotes === 'prefill') {
-    const L = legal(); for (let i = 0; i < 81; i++) G.notes[i] = L[i]; G.assists.prefill = true;
+    for (let i = 0; i < 81; i++) G.notes[i] = L[i];
+    G.assists.prefill = true;
   }
-  if (live()) { begin(); syncLive(); tx = null; G.assists.live = true; }
-  UI.sel = new Set(); UI.cur = -1; UI.hint = null; UI.paused = false; UI.lock = 0;
-  lastTick = performance.now();
-  hideCover();
-  saveGame(true);
-  showView('game');
-  render();
+  if (live()) { refreshLive(); G.assists.live = true; }
+}
+function resetUI() {
+  UI.editing = false; UI.sel = new Set(); UI.cur = -1; UI.hint = null; UI.closedHint = null; UI.paused = false; UI.lock = 0; UI.lastCell = null;
+  lastTick = performance.now(); hideCover();
+}
+function openGame() { resetUI(); saveGame(true); showView('game'); render(); }
+
+/* ---------- shelf: unfinished games wait here while you play another ---------- */
+const SHELF_MAX = 8;
+let shelf = store.get('shelf', []);
+if (!Array.isArray(shelf)) shelf = [];
+function saveShelf() { store.set('shelf', shelf); }
+const hasProgress = g => !!g && !g.done && g.kind !== 'edit' && g.undo.length > 0;
+function shelve() {
+  if (!hasProgress(G)) return false;
+  const g = G;
+  g.undo = g.undo.slice(-200); g.redo = [];
+  shelf.unshift(g); shelf = shelf.slice(0, SHELF_MAX); saveShelf();
+  return true;
+}
+function resumeGame(g) {
+  if (g === G) { showView('game'); return; }
+  shelf = shelf.filter(x => x !== g);
+  shelve(); saveShelf();
+  G = g;
+  if (live() && !G.assists.live) adoptLive(); else if (live()) refreshLive();
+  openGame();
+}
+function dropGame(g) { // give up on a game
+  if (g.counted && !g.done && countsForStats(g)) { lvStats(g.level).streak = 0; saveStats(); }
+  if (g === G) { clearTimeout(saveTimer); G = null; store.del('game'); } else { shelf = shelf.filter(x => x !== g); saveShelf(); }
+}
+const findOpen = fn => [G].concat(shelf).find(g => g && !g.done && g.kind !== 'edit' && fn(g));
+
+function startGame(p, kind, extra) {
+  const kept = shelve();
+  G = newGameState(p, kind, extra);
+  initNotes(); openGame();
+  if (G.replay) toast('You’ve solved this one before, so it won’t count towards your stats');
+  else if (kept) toast('Your other game is saved on the home screen');
+}
+/* Restart: a finished puzzle becomes a replay; an unfinished one keeps its clock
+   and assist count, so best times stay honest and no streak is lost. */
+function restartGame() {
+  const o = G, p = { givens: o.givens, solution: o.solution, level: o.level, score: o.info.score, hardest: o.info.hardest, counts: o.info.counts };
+  G = newGameState(p, o.kind, { date: o.date, tech: o.tech, beat: o.beat, cands: o.cands });
+  if (o.done || o.replay) G.replay = o.kind !== 'practice';
+  if (!o.done) { G.elapsed = o.elapsed; G.mistakes = o.mistakes; G.assists = o.assists; G.counted = o.counted; G.started = o.started || G.started; }
+  initNotes(); openGame();
+}
+
+/* ---------- practice: notice when the player finds the target step ---------- */
+function checkGoal(t) {
+  if (!G.goal || G.found) return;
+  const placed = t.some(c => c[0] === 0);
+  const hit = G.goal.place.length ? G.goal.place.some(([c, d]) => G.vals[c] === d)
+    : !placed && G.goal.elim.some(([c, d]) => !G.vals[c] && G.notes[c] && !(G.notes[c] & bit(d)));
+  if (hit) G.found = UI.applying ? 'hint' : 'you';
+}
+/* A quick wash over any row, column or box that has just been filled. It only
+   says "full, no repeats", so it gives nothing away when mistakes are hidden. */
+function celebrate(t) {
+  const units = new Set();
+  for (const c of t) if (c[0] === 0 && c[3]) for (const u of E.CU[c[1]]) units.add(u);
+  const hit = new Set();
+  for (const u of units) { let m = 0; for (const i of UNITS[u]) if (G.vals[i]) m |= bit(G.vals[i]); if (POP[m] === 9) for (const i of UNITS[u]) hit.add(i); }
+  if (!hit.size) return;
+  hit.forEach(i => cellEls[i].classList.add('wave'));
+  setTimeout(() => hit.forEach(i => cellEls[i].classList.remove('wave')), 900);
 }
 
 /* ===================== ACTIONS ===================== */
@@ -1293,33 +1426,39 @@ function placeDigit(i, d) {
 function toggleNote(cells, d) {
   const empty = cells.filter(i => !G.vals[i]);
   if (!empty.length) return;
+  if (live()) { // only cells where the digit is still legal have anything to toggle
+    const L = legal(), can = empty.filter(i => L[i] & bit(d)), on = can.filter(i => G.notes[i] & bit(d));
+    if (!can.length) { toast(`${d} is already ruled out there`); return; }
+    for (const i of on.length ? on : can) setK(2, i, on.length ? G.elim[i] | bit(d) : G.elim[i] & ~bit(d));
+    syncLive(); return;
+  }
   const allHave = empty.every(i => G.notes[i] & bit(d));
   for (const i of empty) {
-    if (live()) {
-      if (allHave) setK(2, i, G.elim[i] | bit(d)); else setK(2, i, G.elim[i] & ~bit(d));
-    } else setK(1, i, allHave ? G.notes[i] & ~bit(d) : G.notes[i] | bit(d));
+    setK(1, i, allHave ? G.notes[i] & ~bit(d) : G.notes[i] | bit(d));
+    if (allHave) setK(3, i * 10 + d, 0);
   }
-  if (live()) syncLive();
 }
 function cycleMark(cells, d) {
-  const tgt = cells.filter(i => !G.vals[i]);
-  if (!tgt.length) return;
+  const tgt = cells.filter(i => !G.vals[i] && G.notes[i] & bit(d));
+  if (!tgt.length) { toast(`No ${d} note there to mark`); return; }
   const next = (G.marks[tgt[0] * 10 + d] + 1) % 5;
   for (const i of tgt) setK(3, i * 10 + d, next);
 }
 function inputDigit(d, asNote) {
-  if (!G || G.done || UI.paused) return;
+  if (!G || G.done || busy()) return;
   UI.lastDigit = d;
-  const cells = [...UI.sel];
+  let cells = [...UI.sel];
+  // focus mode: with nothing writable selected, a digit just picks what to filter
+  if (settings.focus && !UI.editing && cells.every(isGiven)) { UI.sel = new Set(); UI.cur = -1; render(); return; }
   if (UI.tool === 'mark' && !UI.editing) { if (!cells.length) return toast('Select a cell first'); begin(); cycleMark(cells, d); commit(); return; }
   if (!cells.length) { if (settings.inputMode !== 'digit') toast('Select a cell first'); render(); return; }
   begin();
   if (!UI.editing && (asNote || UI.tool === 'notes' || cells.length > 1)) toggleNote(cells, d);
-  else { placeDigit(cells[0], d); if (live()) syncLive(); }
+  else { UI.lastCell = cells[0]; placeDigit(cells[0], d); if (live()) syncLive(); }
   commit();
 }
 function erase() {
-  if (!G || G.done || UI.paused) return;
+  if (!G || G.done || busy()) return;
   const cells = [...UI.sel]; if (!cells.length) return;
   begin();
   if (UI.tool === 'mark') { for (const i of cells) { setK(4, i, 0); for (let d = 1; d <= 9; d++) setK(3, i * 10 + d, 0); } commit(); return; }
@@ -1334,26 +1473,29 @@ function erase() {
   commit();
 }
 function setCellColour(c) {
-  if (!G || !UI.sel.size) return;
+  if (!G || G.done || busy()) return;
+  if (!UI.sel.size) { toast('Select a cell first'); return; }
   begin(); for (const i of UI.sel) setK(4, i, c); commit();
 }
 function fillNotes() {
-  if (!G || G.done || UI.editing) return;
+  if (!G || G.done || UI.editing || busy()) return;
   const L = legal();
   begin(); for (let i = 0; i < 81; i++) if (!G.vals[i]) { setK(1, i, L[i]); setK(2, i, 0); }
   G.assists.fill++; commit(); toast('Notes filled with every candidate');
 }
+/* Resetting a wrong cell to every legal candidate (rather than adding back the one
+   right digit) fixes the note without giving away the answer. */
+function resetNotes(i, L) { setK(2, i, 0); setK(1, i, L[i]); }
 function fixNotes() {
-  if (!G || G.done || !hasSol()) return;
+  if (!G || G.done || !hasSol() || UI.editing || busy()) return;
+  if (wrongCells().length) { toast('There’s a wrong digit on the board. Fix that first, then your notes.'); G.assists.fix++; saveGame(); return; }
   const L = legal(); let changed = 0;
   begin();
   for (let i = 0; i < 81; i++) {
     if (G.vals[i]) continue;
-    let m = G.notes[i];
-    if (!m) m = L[i]; else { m &= L[i]; m |= bit(sol(i)); }
-    if (m !== G.notes[i]) changed++;
-    setK(1, i, m);
-    if (G.elim[i] & bit(sol(i))) setK(2, i, G.elim[i] & ~bit(sol(i)));
+    const before = G.notes[i], m = before & L[i];
+    if (!(m & bit(sol(i)))) resetNotes(i, L); else setK(1, i, m);
+    if (G.notes[i] !== before) changed++;
   }
   if (live()) syncLive();
   G.assists.fix++; commit();
@@ -1362,7 +1504,7 @@ function fixNotes() {
 function wrongCells() { const w = []; for (let i = 0; i < 81; i++) if (G.vals[i] && !isGiven(i) && G.vals[i] !== sol(i)) w.push(i); return w; }
 function badNoteCells() { const w = []; for (let i = 0; i < 81; i++) if (!G.vals[i] && G.notes[i] && !(G.notes[i] & bit(sol(i)))) w.push(i); return w; }
 function doCheck() {
-  if (!G || G.done || !hasSol()) return;
+  if (!G || G.done || !hasSol() || UI.editing || busy() || settings.mistakes === 'never') return;
   G.checkWrong = wrongCells(); G.checkNotes = badNoteCells(); G.assists.checks++;
   const a = G.checkWrong.length, b = G.checkNotes.length;
   toast(!a && !b ? 'Everything so far is correct' : [a ? `${a} wrong digit${a > 1 ? 's' : ''}` : '', b ? `${b} cell${b > 1 ? 's have' : ' has'} notes missing the correct digit` : ''].filter(Boolean).join(' · '));
@@ -1398,12 +1540,18 @@ function finish() {
   if (countsForStats()) {
     const s = lvStats(G.level);
     if (!G.counted) { G.counted = true; s.played++; }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the browser not to evict saves
     s.won++; s.time += secs; if (!s.best || secs < s.best) { best = !!s.best; s.best = secs; }
     s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
     isAssisted() ? s.assisted++ : s.unassisted++;
     saveStats();
   }
-  if (G.kind === 'daily') { daily.done = daily.done || {}; daily.done[G.date + '-' + G.level] = secs; store.set('daily', daily); }
+  if (G.kind === 'daily' && !G.replay) {
+    const key = G.date + '-' + G.level;
+    daily.done = daily.done || {}; daily.late = daily.late || {};
+    if (daily.done[key] == null) { daily.done[key] = secs; if ((G.started || G.date) !== G.date) daily.late[key] = 1; }
+    store.set('daily', daily);
+  }
   G.score = scoreOf();
   addHistory(false);
   saveGame(true);
@@ -1411,7 +1559,11 @@ function finish() {
   // ripple from the last cell outward, then the summary card
   const last = UI.lastCell != null ? UI.lastCell : 40;
   cellEls.forEach((el, i) => { const dd = Math.abs(ROW[i] - ROW[last]) + Math.abs(COL[i] - COL[last]); el.style.animationDelay = ''; el.firstChild.style.animationDelay = (dd * 45) + 'ms'; el.classList.add('pop'); });
-  setTimeout(() => { cellEls.forEach(el => { el.classList.remove('pop'); el.firstChild.style.animationDelay = ''; }); showDone(best); }, 1100);
+  const g = G; g.best = best;
+  setTimeout(() => {
+    cellEls.forEach(el => { el.classList.remove('pop'); el.firstChild.style.animationDelay = ''; });
+    if (G === g && UI.view === 'game' && $('back').hidden) showDone(); // unless they've already moved on
+  }, 1100);
 }
 
 /* ===================== HINTS =====================
@@ -1428,7 +1580,7 @@ function computeHint() {
     text: `${w.map(cn).join(', ')} ${w.length > 1 ? 'don’t' : 'doesn’t'} match the solution. Any logic built on ${w.length > 1 ? 'them' : 'it'} will go wrong, so it’s worth fixing first.`, apply: 'Clear wrong digits' };
   const bn = badNoteCells();
   if (bn.length) return { kind: 'notes', title: 'Your notes have eliminated a correct digit', region: `${bn.length} cell${bn.length > 1 ? 's' : ''}`, cells: bn,
-    text: `The notes in ${bn.map(cn).join(', ')} no longer include the digit that belongs there. Hints use your notes, so these need correcting first.`, apply: 'Restore correct notes' };
+    text: `The notes in ${bn.map(cn).join(', ')} no longer include the digit that belongs there. Hints use your notes, so these need correcting first. This puts every possible candidate back in ${bn.length > 1 ? 'those cells' : 'that cell'}.`, apply: 'Restore correct notes' };
   const S = hintState();
   const bad = E.contradiction(S);
   if (bad) return { kind: 'stuck', title: 'Something doesn’t add up', region: '', cells: bad.cell != null ? [bad.cell] : [], text: bad.text + ' Try “Fix notes”.', apply: null };
@@ -1442,17 +1594,20 @@ function computeHint() {
 }
 function bestEmpty() { let b = -1, bc = 10; const S = hintState(); for (let i = 0; i < 81; i++) if (!G.vals[i] && POP[S.c[i]] < bc) { bc = POP[S.c[i]]; b = i; } return b; }
 function hintPress() {
-  if (!G || G.done || UI.paused || UI.editing || !hasSol()) return;
-  if (!UI.hint) { UI.hint = computeHint(); UI.hint.stage = 1; G.assists.hints++; saveGame(); }
+  if (!G || G.done || busy() || UI.editing || !hasSol()) return;
+  if (!UI.hint && UI.closedHint) UI.hint = UI.closedHint; // nothing has changed: same hint, not charged twice
+  else if (!UI.hint) { UI.hint = computeHint(); UI.hint.stage = 1; G.assists.hints++; saveGame(); }
   else if (UI.hint.stage < 3) UI.hint.stage++;
   else { applyHint(); return; }
   render();
 }
 function applyHint() {
-  const h = UI.hint; if (!h) return;
+  const h = UI.hint; if (!h || busy()) return;
+  if (h.stage >= 3 && !h.apply) return;
+  UI.applying = true;
   begin();
   if (h.kind === 'mistake') for (const i of h.cells) setK(0, i, 0);
-  else if (h.kind === 'notes') for (const i of h.cells) setK(1, i, G.notes[i] | bit(sol(i)));
+  else if (h.kind === 'notes') { const L = legal(); for (const i of h.cells) resetNotes(i, L); }
   else if (h.kind === 'stuck' && h.reveal >= 0) placeDigit(h.reveal, sol(h.reveal));
   else if (h.kind === 'step') {
     const st = h.step;
@@ -1464,6 +1619,7 @@ function applyHint() {
   }
   if (live()) syncLive();
   commit();
+  UI.applying = false;
 }
 
 /* ===================== TIMER ===================== */
@@ -1471,18 +1627,32 @@ let lastTick = performance.now();
 function running() { return UI.view === 'game' && G && !G.done && !UI.paused && !UI.editing && !document.hidden && !UI.job; }
 setInterval(() => {
   const now = performance.now();
-  if (running()) { G.elapsed += now - lastTick; }
+  if (running()) G.elapsed += Math.min(now - lastTick, 1500); // a longer gap means the phone was asleep
   lastTick = now;
   drawTimer();
 }, 250);
 let saveTimer = 0;
-setInterval(() => { if (running()) saveGame(true); }, 5000);
+setInterval(() => { if (running()) saveGame(true); syncWake(); }, 5000);
+/* Keep the screen on while there's a game being played. */
+let wake = null, wakeBusy = false, lastInput = Date.now();
+for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+async function syncWake() {
+  if (wakeBusy || !navigator.wakeLock) return;
+  const want = settings.keepAwake && running() && Date.now() - lastInput < 600000;
+  if (want === !!wake) return;
+  wakeBusy = true;
+  try {
+    if (want) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+    else { const w = wake; wake = null; await w.release(); }
+  } catch (_) { wake = null; }
+  wakeBusy = false;
+}
 function fmt(ms) { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
 function drawTimer() { const t = $('timer'); t.hidden = !settings.showTimer; if (G) t.textContent = fmt(G.elapsed); }
-document.addEventListener('visibilitychange', () => { lastTick = performance.now(); if (document.hidden) saveGame(true); });
+document.addEventListener('visibilitychange', () => { lastTick = performance.now(); if (document.hidden) saveGame(true); else { syncWake(); if (UI.view === 'home' && $('back').hidden) { render(); renderHome(); } } });
 window.addEventListener('pagehide', () => saveGame(true));
 function pauseToggle() {
-  if (!G || G.done || UI.editing) return;
+  if (!G || G.done || UI.editing || UI.job || UI.view !== 'game') return;
   UI.paused = !UI.paused;
   if (UI.paused) showCover(`<div><h2>Paused</h2><p>${esc(fmt(G.elapsed))} · ${esc(LEVELS[G.level] || '')}</p><button class="btn pri" id="resume">Resume</button></div>`, () => $('resume').onclick = pauseToggle);
   else hideCover();
@@ -1492,6 +1662,7 @@ function saveGame(now) {
   if (!G) return;
   clearTimeout(saveTimer);
   const doSave = () => {
+    if (!G) return;
     if (!store.set('game', G)) { // quota: trim oldest undo history and retry
       G.undo = G.undo.slice(Math.floor(G.undo.length / 2)); G.redo = [];
       store.set('game', G);
@@ -1528,7 +1699,7 @@ for (let b = 0; b < 9; b++) {
   for (let k = 0; k < 9; k++) {
     const i = (((b / 3) | 0) * 3 + ((k / 3) | 0)) * 9 + (b % 3) * 3 + (k % 3);
     const el = document.createElement('div');
-    el.className = 'cell'; el.dataset.i = i; el.setAttribute('role', 'gridcell');
+    el.className = 'cell'; el.dataset.i = i; el.setAttribute('role', 'img');
     el.innerHTML = '<span class="v"></span><div class="n">' + '<i></i>'.repeat(9) + '</div>';
     const ns = el.lastChild.children; for (let d = 0; d < 9; d++) ns[d].textContent = d + 1;
     cellEls[i] = el; noteEls[i] = Array.from(ns);
@@ -1536,7 +1707,7 @@ for (let b = 0; b < 9; b++) {
   }
   boardEl.appendChild(bx);
 }
-const prevCls = new Array(81).fill(''), prevVal = new Array(81).fill(''), prevNote = new Array(810).fill('');
+const prevCls = new Array(81).fill(''), prevVal = new Array(81).fill(''), prevNote = new Array(810).fill(''), prevLab = new Array(81).fill('');
 /* pad + actions */
 const pad = $('pad');
 for (let d = 1; d <= 9; d++) { const k = document.createElement('button'); k.className = 'key'; k.dataset.d = d; k.innerHTML = `<b>${d}</b><small></small>`; k.setAttribute('aria-label', 'Digit ' + d); pad.appendChild(k); }
@@ -1586,7 +1757,9 @@ function render() {
     if (!v && badNotes.has(i)) cls += ' badn';
     else if (hCells.has(i)) cls += ' hc';
     else if (!v && settings.hlBival && POP[G.notes[i]] === 2) cls += ' bival';
-    if (cls !== prevCls[i]) { el.className = cls; prevCls[i] = cls; }
+    if (cls !== prevCls[i]) { el.className = cls + (el.classList.contains('wave') ? ' wave' : ''); prevCls[i] = cls; }
+    const label = `Row ${ROW[i] + 1} column ${COL[i] + 1}, ${UI.paused ? 'hidden' : v ? v + (isGiven(i) ? ' given' : '') + (/ (bad|conf)\b/.test(cls) ? ', marked wrong' : '') : G.notes[i] ? 'notes ' + DIGS[G.notes[i]].join(' ') : 'empty'}`;
+    if (label !== prevLab[i]) { el.setAttribute('aria-label', label); prevLab[i] = label; }
     const vs = v ? String(v) : '';
     if (vs !== prevVal[i]) { el.firstChild.textContent = vs; prevVal[i] = vs; }
     const notes = G.notes[i];
@@ -1615,9 +1788,9 @@ function render() {
     k.classList.toggle('lk', settings.inputMode === 'digit' && UI.lock === d);
     k.lastChild.textContent = settings.remaining && !UI.editing ? (rem > 0 ? rem : '') : '';
   }
-  for (const b of $('toolSeg').children) b.classList.toggle('on', b.dataset.tool === UI.tool);
-  $('lockBtn').classList.toggle('on', settings.inputMode === 'digit');
-  $('focusBtn').classList.toggle('on', !!settings.focus);
+  for (const b of $('toolSeg').children) { const on = b.dataset.tool === UI.tool; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  $('lockBtn').classList.toggle('on', settings.inputMode === 'digit'); $('lockBtn').setAttribute('aria-pressed', settings.inputMode === 'digit');
+  $('focusBtn').classList.toggle('on', !!settings.focus); $('focusBtn').setAttribute('aria-pressed', !!settings.focus);
   $('swatches').hidden = UI.tool !== 'mark';
   const A = a => $('acts').querySelector(`[data-a=${a}]`);
   A('undo').disabled = !G.undo.length || G.done; A('redo').disabled = !G.redo.length || G.done;
@@ -1627,28 +1800,54 @@ function render() {
   $('acts').style.gridTemplateColumns = `repeat(${[...$('acts').children].filter(x => !x.hidden).length},1fr)`;
   $('editbar').hidden = !UI.editing;
   // header
-  const sub = UI.editing ? 'Enter givens' : G.kind === 'daily' ? `Daily · ${LEVELS[G.level]} · ${G.date}` : G.kind === 'practice' ? `Practice · ${TECH[G.tech] ? TECH[G.tech].name : ''}` : G.kind === 'import' ? `Imported · ${LEVELS[G.level] || ''}` : G.kind === 'shared' ? `Shared · ${LEVELS[G.level] || ''}${G.beat ? ' · beat ' + fmt(G.beat * 1000) : ''}` : LEVELS[G.level] || '';
-  $('subtitle').textContent = sub + (G.done ? ' · solved' : '');
+  $('subtitle').textContent = UI.editing ? 'Enter givens' : gameTitle(G) + (G.kind === 'daily' ? ' · ' + shortDate(G.date) : '') + (G.beat ? ' · beat ' + fmt(G.beat * 1000) : '') + (G.revealed ? ' · solution shown' : G.done ? ' · solved' : G.replay ? ' · replay' : '');
   const mEl = $('mistakes');
   mEl.hidden = !(settings.mistakeCounter && settings.mistakes !== 'never' && hasSol() && !UI.editing);
   mEl.textContent = `✕ ${G.mistakes}`; mEl.title = 'Mistakes';
   $('pauseBtn').innerHTML = icon(UI.paused ? 'play' : 'pause'); $('pauseBtn').setAttribute('aria-label', UI.paused ? 'Resume' : 'Pause');
   $('bwrap').classList.toggle('paused', UI.paused);
   drawTimer();
+  renderBar();
   renderHint();
+  syncWake();
 }
+const KIND = { daily: 'Daily', practice: 'Practice', shared: 'Shared', import: 'Imported' };
+const levelName = g => g.kind === 'practice' && TECH[g.tech] ? TECH[g.tech].name : LEVELS[g.level] || '';
+const gameTitle = g => (KIND[g.kind] ? KIND[g.kind] + ' · ' : '') + levelName(g);
+function shortDate(key) { const p = String(key).split('-'); return p.length === 3 ? new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''; }
+/* One line under the board: the practice task, or what to do once solved. */
+let barKey = '';
+function renderBar() {
+  const el = $('bar'), pr = G.kind === 'practice' && TECH[G.tech] ? TECH[G.tech].name : '';
+  let msg = '', btns = [];
+  if (UI.editing || UI.job) { /* nothing */ }
+  else if (G.done) {
+    msg = G.revealed ? 'Solution shown.' : `Solved in ${fmt(G.elapsed)}.`;
+    btns = [['next', pr ? `Another ${pr}` : `New ${LEVELS[G.level] || 'game'}`, 1]]; if (!G.revealed) btns.push(['sum', 'Summary']);
+  } else if (pr) {
+    const place = G.goal && G.goal.place.length;
+    msg = G.found === 'you' ? `Yes, that’s the ${pr}.` : G.found ? `That was the ${pr}.` : place ? `Find the ${pr} and place the digit.` : `Find the ${pr}, then remove a note it rules out.`;
+    btns = [['next', G.found ? `Another ${pr}` : 'Skip', G.found ? 1 : 0]];
+  }
+  const key = msg + JSON.stringify(btns); if (key === barKey) return; barKey = key;
+  el.hidden = !msg; el.classList.toggle('good', G.found === 'you' && !G.done);
+  el.innerHTML = `<span>${esc(msg)}</span>${btns.map(b => `<button class="btn small${b[2] ? ' pri' : ''}" data-b="${b[0]}">${esc(b[1])}</button>`).join('')}`;
+}
+function nextLike() { G.kind === 'practice' ? startPractice(G.tech) : newGame(G.level || 1); }
 function renderHint() {
   const el = $('hint'), h = UI.hint;
   if (!h) { el.hidden = true; return; }
   el.hidden = false;
   const next = h.stage === 1 ? 'Show cells' : h.stage === 2 ? 'Explain' : null;
-  el.innerHTML = `<h3>${esc(h.title)}</h3><p class="reg">${esc(h.region || '')}</p>${h.stage >= 3 ? `<p>${esc(h.text)}</p>` : ''}
+  el.innerHTML = `<h3>${esc(h.title)}</h3><p class="reg">${esc((h.region || '').replace(/^r(\d)c(\d)$/, 'Row $1, column $2 (r$1c$2)'))}</p>${h.stage >= 3 ? `<p>${esc(h.text)}</p>` : ''}
     <div class="row">${next ? `<button class="btn pri small" id="hNext">${next}</button>` : h.apply ? `<button class="btn pri small" id="hApply">${esc(h.apply)}</button>` : ''}
-    ${h.stage >= 3 || !next ? '' : ''}<button class="btn ghost small" id="hClose">Close</button></div>`;
+    <button class="btn ghost small" id="hClose">Close</button></div>`;
   if ($('hNext')) $('hNext').onclick = () => { h.stage++; render(); };
   if ($('hApply')) $('hApply').onclick = applyHint;
-  $('hClose').onclick = () => { UI.hint = null; render(); };
+  $('hClose').onclick = closeHint;
 }
+
+function closeHint() { UI.closedHint = UI.hint; UI.hint = null; render(); }
 
 /* ===================== COVER (generating / paused) ===================== */
 function showCover(html, bind) { const c = $('cover'); c.innerHTML = html; c.hidden = false; bind && bind(); }
@@ -1658,7 +1857,7 @@ function hideCover() { $('cover').hidden = true; }
 let drag = null, lpTimer = 0;
 function cellAt(x, y) { const el = document.elementFromPoint(x, y); const c = el && el.closest && el.closest('.cell'); return c ? +c.dataset.i : -1; }
 boardEl.addEventListener('pointerdown', e => {
-  if (!G || UI.paused || G.done) return;
+  if (!G || busy() || G.done || !e.isPrimary || e.button > 0) return;
   const i = cellAt(e.clientX, e.clientY); if (i < 0) return;
   e.preventDefault();
   try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1667,17 +1866,17 @@ boardEl.addEventListener('pointerdown', e => {
     if (UI.tool === 'notes' || UI.tool === 'mark') {
       // paint: first cell decides add/remove; dragging applies the same to more cells
       const d = UI.lock, has = UI.tool === 'notes' ? !!(G.notes[i] & bit(d)) : 0;
-      drag = { mode: 'paint', d, add: !has, seen: new Set() };
+      drag = { mode: 'paint', x: e.clientX, y: e.clientY, d, add: !has, seen: new Set(), from: G.undo.length };
       paintCell(i);
     } else {
-      drag = { mode: 'lockpen', i, long: false };
-      if (settings.longPress) lpTimer = setTimeout(() => { if (drag && drag.mode === 'lockpen') { drag.long = true; begin(); toggleNote([i], UI.lock); commit(); } }, 420);
+      drag = { mode: 'lockpen', x: e.clientX, y: e.clientY, i, long: false };
+      if (settings.longPress) lpTimer = setTimeout(() => { if (drag && drag.mode === 'lockpen') { drag.long = true; begin(); toggleNote([i], UI.lock); commit(); buzz(); } }, 420);
     }
     render(); return;
   }
   if (e.ctrlKey || e.metaKey || e.shiftKey) { UI.sel.has(i) && UI.sel.size > 1 ? UI.sel.delete(i) : UI.sel.add(i); UI.cur = i; }
   else { UI.sel = new Set([i]); UI.cur = i; }
-  drag = { mode: 'select' };
+  drag = { mode: 'select', x: e.clientX, y: e.clientY };
   render();
 });
 function paintCell(i) {
@@ -1690,55 +1889,82 @@ function paintCell(i) {
   } else cycleMark([i], drag.d);
   commit();
 }
+/* A drag starts once the finger has moved a third of a cell, so a wobbly tap on an
+   edge doesn't pick up the neighbour. After that every cell crossed counts, even
+   when a fast swipe skips over some between events. */
 boardEl.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const i = cellAt(e.clientX, e.clientY); if (i < 0) return;
-  if (drag.mode === 'select' && !UI.sel.has(i)) { UI.sel.add(i); UI.cur = i; render(); }
-  else if (drag.mode === 'paint') paintCell(i);
-  else if (drag.mode === 'lockpen' && i !== drag.i) { clearTimeout(lpTimer); drag = null; }
+  if (!drag || !e.isPrimary) return;
+  const w = cellEls[0].offsetWidth, dx = e.clientX - drag.x, dy = e.clientY - drag.y, dist = Math.hypot(dx, dy);
+  if (!drag.moving && dist < w * .35) return;
+  drag.moving = true;
+  if (drag.mode === 'lockpen') { if (cellAt(e.clientX, e.clientY) !== drag.i) { clearTimeout(lpTimer); drag = null; } return; }
+  const n = Math.max(1, Math.ceil(dist / (w * .4))), x0 = drag.x, y0 = drag.y;
+  let changed = false;
+  for (let k = 1; k <= n; k++) {
+    const i = cellAt(x0 + dx * k / n, y0 + dy * k / n); if (i < 0) continue;
+    if (drag.mode === 'paint') paintCell(i);
+    else if (!UI.sel.has(i)) { UI.sel.add(i); UI.cur = i; changed = true; }
+  }
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (changed) render();
 });
 function endDrag() {
   clearTimeout(lpTimer);
   if (drag && drag.mode === 'lockpen' && !drag.long) {
     const i = drag.i, d = UI.lock;
-    if (isGiven(i)) { UI.lock = G.vals[i]; UI.lastDigit = UI.lock; render(); }
+    if (busy()) { /* paused mid-tap */ }
+    else if (isGiven(i)) { UI.lock = G.vals[i]; UI.lastDigit = UI.lock; render(); }
     else { begin(); placeDigit(i, d); if (live()) syncLive(); UI.lastCell = i; commit(); }
   }
-  drag = null;
+  endPaint(); drag = null;
 }
-boardEl.addEventListener('pointerup', endDrag);
-boardEl.addEventListener('pointercancel', () => { clearTimeout(lpTimer); drag = null; });
+function endPaint() { if (drag && drag.mode === 'paint') { mergeUndo(drag.from); saveGame(); } }
+boardEl.addEventListener('pointerup', e => { if (e.isPrimary) endDrag(); });
+boardEl.addEventListener('pointercancel', () => { clearTimeout(lpTimer); endPaint(); drag = null; });
 boardEl.addEventListener('contextmenu', e => e.preventDefault());
 
 /* ===================== INPUT: number pad ===================== */
-let padLP = null;
+const padDown = new Map();
+function buzz() { try { navigator.vibrate && navigator.vibrate(8); } catch (_) {} }
+function padPress(d) {
+  if (settings.inputMode === 'digit' && !UI.editing) { if (!G || G.done || busy()) return; UI.lock = UI.lock === d ? 0 : d; UI.lastDigit = d; render(); }
+  else inputDigit(d, false);
+}
 pad.addEventListener('pointerdown', e => {
-  const k = e.target.closest('.key'); if (!k) return;
-  e.preventDefault();
-  const d = +k.dataset.d;
-  padLP = { d, long: false };
-  if (settings.longPress && settings.inputMode !== 'digit' && UI.tool === 'pen') padLP.t = setTimeout(() => { padLP.long = true; inputDigit(d, true); if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {} }, 420);
+  const k = e.target.closest('.key'); if (!k || e.button > 0) return;
+  const d = +k.dataset.d, p = { d, k, long: false };
+  padDown.set(e.pointerId, p);
+  if (settings.longPress && settings.inputMode !== 'digit' && UI.tool === 'pen' && !UI.editing) p.t = setTimeout(() => { p.long = true; inputDigit(d, true); buzz(); }, 420);
 });
-pad.addEventListener('pointerup', e => {
-  if (!padLP) return;
-  clearTimeout(padLP.t);
-  const { d, long } = padLP; padLP = null;
-  if (long) return;
-  if (settings.inputMode === 'digit' && !UI.editing) { UI.lock = UI.lock === d ? 0 : d; UI.lastDigit = d; render(); return; }
-  UI.lastCell = UI.cur;
-  inputDigit(d, false);
-});
-pad.addEventListener('pointerleave', () => { if (padLP) { clearTimeout(padLP.t); padLP = null; } });
+function padUp(e, act) {
+  const p = padDown.get(e.pointerId); if (!p) return;
+  padDown.delete(e.pointerId); clearTimeout(p.t);
+  if (!act || p.long) return;
+  const r = p.k.getBoundingClientRect(); // slid off the key: treat as a change of mind
+  if (e.clientX < r.left - 12 || e.clientX > r.right + 12 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) return;
+  padPress(p.d);
+}
+window.addEventListener('pointerup', e => padUp(e, true));
+window.addEventListener('pointercancel', e => padUp(e, false));
+// clicks with no pointer behind them: keyboard and screen readers
+pad.addEventListener('click', e => { const k = e.target.closest('.key'); if (k && e.detail === 0) padPress(+k.dataset.d); });
 pad.addEventListener('contextmenu', e => e.preventDefault());
-pad.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const k = e.target.closest('.key'); if (k) { e.preventDefault(); inputDigit(+k.dataset.d, false); } } });
 $('toolSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.tool); });
 $('lockBtn').onclick = toggleLock;
 $('focusBtn').onclick = toggleFocus;
+$('bar').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) b.dataset.b === 'next' ? nextLike() : showDone(); });
 $('swatches').addEventListener('click', e => { const b = e.target.closest('.sw'); if (b) setCellColour(+b.dataset.cc); });
 
 /* ===================== INPUT: keyboard ===================== */
 document.addEventListener('keydown', e => {
-  if (!$('back').hidden) { if (e.key === 'Escape') closeModal(); return; }
+  if (!$('back').hidden) {
+    if (e.key === 'Escape') closeModal();
+    else if (e.key === 'Tab') { // keep focus inside the dialog
+      const f = [...$('modal').querySelectorAll('button,a[href],input,select,textarea')].filter(x => !x.disabled), a = document.activeElement;
+      if (f.length && (e.shiftKey ? a === f[0] || a === $('modal') : a === f[f.length - 1])) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    }
+    return;
+  }
   if (e.target.closest && e.target.closest('input,textarea,select')) return;
   if (e.key === '`') { openDebug(); return; }
   if (!G || UI.view !== 'game') return;
@@ -1748,7 +1974,14 @@ document.addEventListener('keydown', e => {
     if (k === 'y') { e.preventDefault(); redo(); return; }
   }
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-  if (m) { e.preventDefault(); inputDigit(+m[1], e.shiftKey || e.ctrlKey || e.altKey); return; }
+  if (m) { e.preventDefault(); 
+    const d = +m[1], note = e.shiftKey || e.ctrlKey || e.altKey;
+    if (settings.inputMode === 'digit' && !note) padPress(d);
+    else { inputDigit(d, note); if (UI.editing && UI.cur < 80) { UI.cur++; UI.sel = new Set([UI.cur]); render(); } } // typing a puzzle in: move along
+    return;
+  }
+  if (UI.editing && (e.key === ' ' || e.key === '.' || e.key === '0') && !e.target.closest('button')) { e.preventDefault(); erase(); if (UI.cur < 80) { UI.cur++; UI.sel = new Set([UI.cur]); } render(); return; }
+  if (e.key === 'Enter' && settings.inputMode === 'digit' && UI.lock && UI.cur >= 0 && !e.target.closest('button')) { e.preventDefault(); inputDigit(UI.lock, false); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const mv = { arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1] }[k];
   if (mv) {
@@ -1768,7 +2001,7 @@ document.addEventListener('keydown', e => {
   if (k === 'l') { toggleLock(); return; }
   if (k === 'f') { toggleFocus(); return; }
   if (k === 'c') { doCheck(); return; }
-  if (k === 'escape') { if (UI.hint) UI.hint = null; else { UI.sel = new Set(); UI.cur = -1; } render(); }
+  if (k === 'escape') { if (UI.hint) closeHint(); else { UI.sel = new Set(); UI.cur = -1; render(); } }
 });
 
 /* ===================== TOAST + MODALS ===================== */
@@ -1776,13 +2009,23 @@ let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
 let mistakeFlashT = 0;
 function flashMistake() { const m = $('mistakes'); m.style.color = 'var(--err)'; clearTimeout(mistakeFlashT); mistakeFlashT = setTimeout(() => m.style.color = '', 700); }
+let backFocus = null;
 function openModal(html, bind) {
-  $('modal').innerHTML = html; $('back').hidden = false;
+  if ($('back').hidden) backFocus = document.activeElement;
+  $('modal').innerHTML = html; $('back').hidden = false; $('modal').scrollTop = 0;
+  const h2 = $('modal').querySelector('h2'); $('modal').setAttribute('aria-label', h2 ? h2.textContent : 'Puzzle solved');
+  $('modal').focus({ preventScroll: true }); syncHist();
   const c = $('modal').querySelector('[data-close]'); if (c) c.onclick = closeModal;
   bind && bind($('modal'));
 }
-function closeModal() { $('back').hidden = true; $('modal').innerHTML = ''; if (UI.view === 'home') renderHome(); }
-$('back').addEventListener('pointerdown', e => { if (e.target === $('back')) closeModal(); });
+function closeModal() {
+  if ($('back').hidden) return;
+  $('back').hidden = true; $('modal').innerHTML = '';
+  if (UI.view === 'home') renderHome();
+  if (backFocus && backFocus.isConnected && backFocus !== document.body) backFocus.focus({ preventScroll: true });
+  backFocus = null; syncHist();
+}
+$('back').addEventListener('click', e => { if (e.target === $('back')) closeModal(); });
 const mhead = t => `<div class="mhead"><h2>${t}</h2><button class="ib" data-close aria-label="Close">${icon('close')}</button></div>`;
 function confirmBox(title, text, yes, fn) {
   openModal(`${mhead(esc(title))}<p>${esc(text)}</p><div class="mrow"><button class="btn pri" id="cYes">${esc(yes)}</button><button class="btn ghost" data-close2>Cancel</button></div>`, m => {
@@ -1796,47 +2039,53 @@ function openNew() {
   const rows = [1, 2, 3, 4, 5, 6].map(l => { const n = (cache[l] || []).length, s = stats[l]; return `<button class="lvl" data-l="${l}"><i class="dot${n ? ' ready' : ''}" title="${n ? 'Ready instantly' : 'Will be generated'}"></i><div><b>${LEVELS[l]}</b><span>${esc(LV_DESC[l])}</span></div><span class="tail">${s && s.best ? 'best ' + fmt(s.best * 1000) : ''}</span></button>`; }).join('');
   openModal(`${mhead('New game')}${rows}<div class="mrow"><button class="btn ghost" id="nDaily">Daily puzzles</button><button class="btn ghost" id="nPractice">Technique practice</button><button class="btn ghost" id="nImport">Import / type in</button></div>`, m => {
     m.querySelectorAll('.lvl').forEach(b => b.onclick = () => { closeModal(); newGame(+b.dataset.l); });
-    $('nDaily').onclick = openDaily; $('nPractice').onclick = openPractice; $('nImport').onclick = openImport;
+    $('nDaily').onclick = () => openDaily(); $('nPractice').onclick = openPractice; $('nImport').onclick = openImport;
   });
 }
-/* Ask before replacing a game that's in progress and counts towards stats. */
-function inProgress() { return G && G.counted && !G.done && !UI.editing && countsForStats(); }
-function guardNew(fn) {
-  if (!inProgress()) { fn(); return; }
-  confirmBox('Start a new game?', `Your ${LEVELS[G.level] || ''} game in progress will be replaced and count as abandoned.`, 'Start new game', fn);
-}
-function newGame(l) { guardNew(() => newGameNow(l)); }
-function newGameNow(l) {
+function newGame(l) {
   settings.lastLevel = l; saveSettings();
   const p = cacheTake(l);
   if (p) { startGame(p, 'normal'); setTimeout(bgFill, 300); return; }
   generateFg({ type: 'gen', level: l, symmetric: settings.symmetric }, `Generating a ${LEVELS[l]} puzzle…`, l >= 4 ? 'Harder levels can take a few seconds.' : '', r => startGame(r, 'normal'));
 }
-function generateFg(msg, title, sub, done) {
-  if (UI.job) UI.job.cancel();
+function cancelJob() { const j = UI.job; UI.job = null; if (j) j.cancel(); }
+function generateFg(msg, title, sub, done, failed) {
+  const from = UI.job ? UI.jobFrom : UI.view;
+  cancelJob(); UI.paused = false; UI.hint = null;
+  const job = UI.job = runJob(msg); UI.jobFrom = from;
   showView('game');
-  showCover(`<div><div class="spin"></div><h2 style="font-size:17px">${esc(title)}</h2><p>${esc(sub || '')}</p><button class="btn ghost small" id="jobCancel">Cancel</button></div>`, () => $('jobCancel').onclick = () => { UI.job && UI.job.cancel(); });
-  const job = runJob(msg);
-  UI.job = job;
-  job.then(r => { UI.job = null; hideCover(); done(r); if (!G || UI.view !== 'game') showView('home'); }).catch(err => { UI.job = null; hideCover(); if (err.message !== 'cancelled') toast('Something went wrong: ' + err.message); if (UI.paused) pauseToggle(); if (!G || G.done) showView('home'); else render(); });
+  showCover(`<div><div class="spin"></div><h2 style="font-size:17px">${esc(title)}</h2><p>${esc(sub || '')}</p><button class="btn ghost small" id="jobCancel">Cancel</button></div>`, () => $('jobCancel').onclick = () => job.cancel());
+  const back = () => { hideCover(); showView(from === 'game' && G ? 'game' : 'home'); };
+  // `UI.job !== job` means something newer has taken over: leave the screen to it
+  job.then(r => { if (UI.job !== job) return; UI.job = null; if (done(r) === false) back(); })
+    .catch(err => { if (UI.job !== job && UI.job !== null) return; const mine = UI.job === job; UI.job = null; if (failed) failed(); if (!mine && err.message === 'cancelled') return; back(); if (err.message !== 'cancelled') toast('Something went wrong: ' + err.message); });
 }
 /* ---------- daily ---------- */
-function openDaily() {
-  const D = dailyFor(today()); store.set('daily', daily);
-  const rows = [1, 2, 3, 4, 5].map(l => { const done = (daily.done || {})[D.date + '-' + l]; return `<button class="lvl" data-l="${l}"><i class="dot${D.p[l] ? ' ready' : ''}"></i><div><b>${LEVELS[l]}</b><span>${done != null ? 'Solved in ' + fmt(done * 1000) : 'Same puzzle for everyone today'}</span></div><span class="tail">${done != null ? '✓' : ''}</span></button>`; }).join('');
-  openModal(`${mhead('Daily puzzles')}<p style="color:var(--muted)">${esc(new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>${rows}`, m => {
-    m.querySelectorAll('.lvl').forEach(b => b.onclick = () => { closeModal(); startDaily(+b.dataset.l); });
+/* Any recent day can be played: puzzles come from the date itself. Only ones
+   started on the day count towards the daily streak. */
+function openDaily(date) {
+  const day = typeof date === 'string' ? date : today(), D = dailyFor(today()), now = day === D.date;
+  const rows = [1, 2, 3, 4, 5].map(l => {
+    const t = (daily.done || {})[day + '-' + l], open = findOpen(g => g.kind === 'daily' && g.date === day && g.level === l);
+    return `<button class="lvl" data-l="${l}"><div><b>${LEVELS[l]}</b><span>${t != null ? 'Solved in ' + fmt(t * 1000) : open ? 'In progress · ' + fmt(open.elapsed) : esc(LV_SHORT[l])}</span></div><span class="tail">${t != null ? '✓' : ''}</span></button>`;
+  }).join('');
+  const [y, m, d] = day.split('-');
+  openModal(`${mhead(now ? 'Daily puzzles' : 'Past daily puzzles')}<p style="color:var(--muted)">${esc(new Date(+y, m - 1, +d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}. ${now ? 'Everyone gets the same puzzles today.' : 'Catching up counts in your stats, but not towards your daily streak.'}</p>${rows}`, el => {
+    el.querySelectorAll('.lvl').forEach(b => b.onclick = () => { closeModal(); startDaily(+b.dataset.l, day); });
   });
 }
-function startDaily(l) {
-  const D = dailyFor(today());
-  if (G && G.kind === 'daily' && G.date === D.date && G.level === l && !G.done) { showView('game'); return; }
-  guardNew(() => startDailyNow(l));
+function startDaily(l, day) {
+  const D = dailyFor(today()); day = day || D.date;
+  const open = findOpen(g => g.kind === 'daily' && g.date === day && g.level === l);
+  if (open) { resumeGame(open); return; }
+  const t = (daily.done || {})[day + '-' + l];
+  if (t != null) { confirmBox('Play it again?', `You solved this one in ${fmt(t * 1000)}. A replay won’t change your stats or that time.`, 'Play again', () => fetchDaily(l, day)); return; }
+  fetchDaily(l, day);
 }
-function startDailyNow(l) {
-  const D = dailyFor(today());
-  if (D.p[l]) { startGame(D.p[l], 'daily', { date: D.date }); return; }
-  generateFg({ type: 'gen', level: l, seed: 'daily-' + D.date + '-' + l, symmetric: true }, `Preparing today’s ${LEVELS[l]} puzzle…`, '', r => { D.p[l] = r; store.set('daily', daily); startGame(r, 'daily', { date: D.date }); });
+function fetchDaily(l, day) {
+  const D = dailyFor(today()), now = day === D.date;
+  if (now && D.p[l]) { startGame(D.p[l], 'daily', { date: day }); return; }
+  generateFg({ type: 'gen', level: l, seed: 'daily-' + day + '-' + l, symmetric: true }, `Preparing the ${LEVELS[l]} daily…`, '', r => { if (now) { D.p[l] = r; store.set('daily', daily); } startGame(r, 'daily', { date: day }); });
 }
 /* ---------- practice ---------- */
 function openPractice() {
@@ -1845,54 +2094,62 @@ function openPractice() {
   for (let l = 1; l <= 5; l++) html += `<h3>${LEVELS[l]}</h3>` + list.filter(t => t.level === l).map(t => `<button class="tech" data-t="${t.id}"><b>${esc(t.name)}</b><span>${esc(t.blurb)}</span></button>`).join('');
   openModal(html, m => m.querySelectorAll('.tech').forEach(b => b.onclick = () => { closeModal(); startPractice(b.dataset.t); }));
 }
-function startPractice(id) { guardNew(() => startPracticeNow(id)); }
-function startPracticeNow(id) {
+function startPractice(id) {
   const t = TECH[id];
   generateFg({ type: 'practice', tech: id, ms: 30000 }, `Finding a ${t.name} position…`, t.level >= 4 ? 'Rare patterns can take a while.' : '', r => {
-    if (!r || r.failed) { toast(`Couldn’t find a ${t.name} position in time — try again`); showView('home'); return; }
+    if (!r || r.failed) { toast(`Couldn’t find a ${t.name} position in time — try again`); return false; }
     const p = Object.assign({}, r.puzzle, { givens: r.position });
     startGame(p, 'practice', { tech: id, cands: r.cands });
-    toast(`Find the ${t.name}. Press Hint if you get stuck.`);
   });
 }
 /* ---------- import / export ---------- */
 function openImport() {
-  openModal(`${mhead('Import a puzzle')}<p>Paste 81 characters, row by row. Use 0 or . for blanks.</p><textarea id="impTxt" spellcheck="false" placeholder="53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79"></textarea><div class="err" id="impErr"></div>
+  openModal(`${mhead('Import a puzzle')}<p>Paste 81 characters, row by row, with 0 or . for blanks. A shared link works too.</p><textarea id="impTxt" spellcheck="false" placeholder="53..7....6..195....98....6.8...6...34..8.3..17...2...6.6....28....419..5....8..79"></textarea><div class="err" id="impErr"></div>
     <div class="mrow"><button class="btn pri" id="impGo">Validate &amp; play</button><button class="btn ghost" id="impType">Type givens into a blank grid</button></div>`, () => {
     $('impGo').onclick = () => {
-      const s = $('impTxt').value.replace(/[^0-9.]/g, '');
+      // accept a share link, plain text, or a drawn grid with | - + borders
+      const raw = $('impTxt').value, link = /[?#&]p=([0-9.]{81})/.exec(raw);
+      const s = link ? link[1] : raw.replace(/-{3,}/g, '').replace(/[*_xX?-]/g, '.').replace(/[^0-9.]/g, '');
       if (s.length !== 81) { $('impErr').textContent = `Found ${s.length} cells — need exactly 81.`; return; }
       validateAndStart(Array.from(s, c => c === '.' ? 0 : +c), msg => $('impErr').textContent = msg);
     };
-    $('impType').onclick = () => { closeModal(); guardNew(startEdit); };
+    $('impType').onclick = () => { closeModal(); startEdit(); };
   });
 }
 function validateAndStart(vals, onErr) {
   $('impErr') && ($('impErr').textContent = 'Checking…');
   runJob({ type: 'analyse', vals }).then(r => {
+    if (!$('impErr')) return; // dialog was closed while checking
     if (r.status !== 'ok') { onErr(r.text); return; }
-    closeModal(); UI.editing = false;
-    startGame(r.puzzle, 'import');
-    toast(`Unique solution · graded ${LEVELS[r.puzzle.level]}${r.puzzle.hardest ? ' (' + TECH[r.puzzle.hardest].name + ')' : ''}`);
-  }).catch(e => onErr(e.message));
+    closeModal();
+    openOrStart(r.puzzle, 'import');
+    if (!G.replay) toast(`Unique solution · graded ${LEVELS[r.puzzle.level]}${r.puzzle.hardest ? ' (' + TECH[r.puzzle.hardest].name + ')' : ''}`);
+  }).catch(e => { if ($('impErr')) onErr(e.message); });
+}
+/* If this exact puzzle is already on the go, carry on with it. */
+function openOrStart(p, kind, extra) {
+  const open = findOpen(g => g.givens === p.givens && g.kind !== 'practice');
+  if (open) { if (extra && extra.beat) open.beat = extra.beat; resumeGame(open); } else startGame(p, kind, extra);
+  return !open;
 }
 function startEdit() {
-  abandonCurrent();
+  shelve();
   G = newGameState({ givens: '0'.repeat(81), level: 0 }, 'edit');
-  UI.editing = true; UI.tool = 'pen'; UI.sel = new Set([0]); UI.cur = 0; UI.hint = null;
-  if (settings.inputMode === 'digit') { settings.inputMode = 'cell'; }
-  hideCover(); showView('game'); render();
+  resetUI(); UI.editing = true; UI.tool = 'pen'; UI.sel = new Set([0]); UI.cur = 0;
+  showView('game'); render();
 }
 $('editOk').onclick = () => {
   const vals = G.vals.slice();
   if (vals.filter(x => x).length < 17) { toast('A proper sudoku needs at least 17 givens'); return; }
+  $('editOk').disabled = true;
   runJob({ type: 'analyse', vals }).then(r => {
+    if (!UI.editing) return; // left the editor while checking
     if (r.status !== 'ok') { toast(r.text); return; }
-    UI.editing = false; startGame(r.puzzle, 'import');
-    toast(`Unique solution · graded ${LEVELS[r.puzzle.level]}`);
-  });
+    openOrStart(r.puzzle, 'import');
+    if (!G.replay) toast(`Unique solution · graded ${LEVELS[r.puzzle.level]}`);
+  }).catch(e => toast('Something went wrong: ' + e.message)).finally(() => { $('editOk').disabled = false; });
 };
-$('editCancel').onclick = () => { UI.editing = false; G = null; store.del('game'); showView('home'); };
+$('editCancel').onclick = () => showView('home');
 function openExport() {
   if (!G) return;
   const giv = G.givens.replace(/0/g, '.'), cur = G.vals.map(v => v || '.').join('');
@@ -1917,24 +2174,24 @@ function openSettings() {
       else html += `<div class="opt"><label for="${id}">${esc(it.t)}${it.d ? `<small>${esc(it.d)}</small>` : ''}</label><input type="checkbox" class="sw2" id="${id}" data-k="${it.k}"${settings[it.k] ? ' checked' : ''}></div>`;
     }
   }
-  html += `<h3>Keyboard</h3><p style="color:var(--muted);font-size:13.5px">Arrows move (Shift extends) · 1–9 place · Shift+1–9 note · Backspace erase · N notes · M mark · Z / Y undo / redo · H hint · C check · F focus · L number-first · P pause · Esc clear</p>`;
+  html += `<h3>Keyboard</h3><p style="color:var(--muted);font-size:13.5px">Arrows move (Shift extends) · 1–9 place · Shift+1–9 note · Backspace erase · N notes · M mark · Z / Y undo / redo · H hint · C check · F focus · L number-first (Enter places) · P pause · Esc clear</p>`;
   openModal(html, m => {
     m.querySelectorAll('[data-k]').forEach(inp => inp.onchange = () => { setSetting(inp.dataset.k, inp.type === 'checkbox' ? inp.checked : inp.value); });
     $('pPure').onclick = () => { applyPreset(PRESETS.pure); openSettings(); toast('Pure mode: all assists off'); };
     $('pFull').onclick = () => { applyPreset(PRESETS.full); openSettings(); toast('Full assist on'); };
-    $('pDef').onclick = () => { applyPreset(DEFAULTS); openSettings(); };
+    $('pDef').onclick = () => { applyPreset(DEFAULTS); openSettings(); toast('Settings back to defaults'); };
   });
 }
 function setSetting(k, v) {
   const prev = settings[k];
+  if (prev === v) return;
   settings[k] = v; saveSettings(); applyTheme();
   if (k === 'autoNotes' && G && !G.done && !UI.editing) {
-    if (v === 'live' && prev !== 'live') {
-      // keep the player's eliminations: anything legal but absent from notes becomes an elimination
-      const L = legal();
-      begin(); for (let i = 0; i < 81; i++) if (!G.vals[i]) setK(2, i, G.notes[i] ? L[i] & ~G.notes[i] : 0); syncLive(); G.assists.live = true; commit();
-    } else if (v === 'prefill' && !G.notes.some(x => x)) { fillNotes(); }
+    if (v === 'live') adoptLive();
+    else if (v === 'prefill' && !G.notes.some(x => x)) { G.notes = Array.from(legal()); G.assists.prefill = true; }
+    UI.hint = null; UI.closedHint = null; saveGame();
   }
+  if (k === 'symmetric') clearCache(); // puzzles waiting in the cache were made with the old setting
   if (k === 'inputMode' && v === 'cell') UI.lock = 0;
   render();
 }
@@ -1945,38 +2202,37 @@ function openStats() {
     const s = lvStats(l);
     return `<div class="card"><b>${LEVELS[l]}</b><dl><dt>Played</dt><dd>${s.played}</dd><dt>Won</dt><dd>${s.won}</dd><dt>Best</dt><dd>${s.best ? fmt(s.best * 1000) : '–'}</dd><dt>Average</dt><dd>${s.won ? fmt(s.time / s.won * 1000) : '–'}</dd><dt>Streak</dt><dd>${s.streak}</dd><dt>Best streak</dt><dd>${s.bestStreak}</dd><dt>Unassisted</dt><dd>${s.unassisted}</dd><dt>Assisted</dt><dd>${s.assisted}</dd></dl></div>`;
   }).join('');
-  openModal(`${mhead('Statistics')}<div class="grid2">${cards}</div><p style="color:var(--muted);font-size:13px;margin-top:10px">Assisted = used hints, checks, fill/fix notes, pre-filled or live notes. Abandoning or revealing a game resets that level’s streak.</p><div class="mrow"><button class="btn ghost small" id="stReset">Reset statistics</button></div>`, () => {
+  openModal(`${mhead('Statistics')}<div class="grid2">${cards}</div><p style="color:var(--muted);font-size:13px;margin-top:10px">Assisted = used hints, checks, fill/fix notes, pre-filled or live notes. Giving up on a game or showing its solution resets that level’s streak. Replays, imports and practice don’t count.</p><div class="mrow"><button class="btn ghost small" id="stReset">Reset statistics</button></div>`, () => {
     $('stReset').onclick = () => confirmBox('Reset statistics?', 'This clears all games, times and streaks.', 'Reset', () => { stats = {}; saveStats(); });
   });
 }
 /* ---------- completion ---------- */
-function showDone(best) {
+function showDone() {
+  const best = G.best, secs = Math.round(G.elapsed / 1000);
   const a = G.assists, items = [];
   if (a.hints) items.push(['Hints', a.hints]); if (a.checks) items.push(['Checks', a.checks]); if (a.fill) items.push(['Notes filled', a.fill]); if (a.fix) items.push(['Notes fixed', a.fix]);
   if (a.live) items.push(['Live notes', 'on']); if (a.prefill) items.push(['Pre-filled notes', 'on']);
   const s = countsForStats() ? lvStats(G.level) : null;
-  openModal(`<div class="done-hero"><div class="sub">${esc(LEVELS[G.level] || '')}${G.kind === 'daily' ? ' · Daily' : G.kind === 'practice' ? ' · Practice' : ''}</div><div class="big">${fmt(G.elapsed)}</div><div class="sub">${best ? 'New best time' : 'Solved'}</div></div>
-    <div class="kv"><span>Score</span><span>${G.score}</span><span>Mistakes</span><span>${G.mistakes}</span>${items.length ? items.map(x => `<span>${esc(x[0])}</span><span>${esc(x[1])}</span>`).join('') : '<span>Assists</span><span>none — pure solve</span>'}${G.info.hardest ? `<span>Hardest technique</span><span>${esc(TECH[G.info.hardest].name)}</span>` : ''}${G.beat ? `<span>Time to beat</span><span>${fmt(G.beat * 1000)} · ${G.elapsed / 1000 < G.beat ? 'beaten!' : 'not this time'}</span>` : ''}${s ? `<span>Streak</span><span>${s.streak}</span>` : ''}</div>
-    <div class="mrow"><button class="btn pri" id="dNew">New ${esc(LEVELS[G.level] || 'game')}</button><button class="btn" id="dShare">Challenge a friend</button><button class="btn ghost" id="dHome">Home</button></div>`, () => {
+  openModal(`<div class="done-hero"><div class="sub">${esc(LEVELS[G.level] || '')}${KIND[G.kind] ? ' · ' + KIND[G.kind] : ''}${G.replay ? ' · Replay' : ''}</div><div class="big">${fmt(G.elapsed)}</div><div class="sub">${best ? 'New best time' : 'Solved'}</div></div>
+    <div class="kv"><span>Score</span><span>${G.score}</span><span>Mistakes</span><span>${G.mistakes}</span>${items.length ? items.map(x => `<span>${esc(x[0])}</span><span>${esc(x[1])}</span>`).join('') : '<span>Assists</span><span>none — pure solve</span>'}${G.info.hardest ? `<span>Hardest technique</span><span>${esc(TECH[G.info.hardest].name)}</span>` : ''}${G.beat ? `<span>Time to beat</span><span>${fmt(G.beat * 1000)} · ${secs < G.beat ? 'beaten!' : secs === G.beat ? 'a tie' : 'not this time'}</span>` : ''}${s ? `<span>Streak</span><span>${s.streak}</span>` : ''}</div>
+    <div class="mrow"><button class="btn pri" id="dNew">${G.kind === 'practice' ? 'Another ' + esc(levelName(G)) : 'New ' + esc(LEVELS[G.level] || 'game')}</button><button class="btn" id="dShare">Challenge a friend</button><button class="btn ghost" id="dHome">Home</button></div>`, () => {
     $('dHome').onclick = () => { closeModal(); showView('home'); };
-    $('dNew').onclick = () => { closeModal(); newGame(G.level || 1); };
+    $('dNew').onclick = () => { closeModal(); nextLike(); };
     $('dShare').onclick = () => sharePuzzle();
   });
 }
 /* ---------- menu ---------- */
 function openMenu() {
   const it = (id, t, small) => `<button class="mi" id="${id}">${esc(t)}${small ? `<small>${esc(small)}</small>` : ''}</button>`;
-  openModal(`${mhead('Menu')}<div class="menu">${UI.view === 'game' ? it('mHome', 'Home') : ''}${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${UI.view === 'game' && G ? it('mShare', 'Share puzzle', 'link') + it('mExport', 'Export as text') : ''}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${UI.view === 'game' && G ? it('mRestart', 'Restart this puzzle') + it('mReveal', 'Show solution', 'asks first') : ''}</div><p style="color:var(--muted);font-size:12.5px;text-align:center;margin-top:10px">Version ${APP_VERSION}</p>`, () => {
-    $('mNew').onclick = openNew; if ($('mShare')) $('mShare').onclick = () => sharePuzzle(); if ($('mHome')) $('mHome').onclick = () => { closeModal(); showView('home'); }; $('mDaily').onclick = openDaily; $('mPractice').onclick = openPractice; $('mImport').onclick = openImport; if ($('mExport')) $('mExport').onclick = openExport;
+  openModal(`${mhead('Menu')}<div class="menu">${UI.view === 'game' ? it('mHome', 'Home') : ''}${it('mNew', 'New game')}${it('mDaily', 'Daily puzzles')}${it('mPractice', 'Technique practice')}${it('mImport', 'Import / type in a puzzle')}${UI.view === 'game' && G && !UI.editing && !UI.job ? it('mShare', 'Share puzzle', 'link') + it('mExport', 'Export as text') : ''}${it('mStats', 'Statistics')}${it('mSettings', 'Settings')}${UI.view === 'game' && G && !UI.editing && !UI.job ? it('mRestart', G.done ? 'Play this puzzle again' : 'Restart this puzzle') + (G.done ? '' : it('mReveal', 'Show solution', 'asks first')) : ''}</div><p style="color:var(--muted);font-size:12.5px;text-align:center;margin-top:10px">Version ${APP_VERSION}</p>`, () => {
+    $('mNew').onclick = openNew; if ($('mShare')) $('mShare').onclick = () => sharePuzzle(); if ($('mHome')) $('mHome').onclick = () => { closeModal(); showView('home'); }; $('mDaily').onclick = () => openDaily(); $('mPractice').onclick = openPractice; $('mImport').onclick = openImport; if ($('mExport')) $('mExport').onclick = openExport;
     $('mStats').onclick = openStats; $('mSettings').onclick = openSettings;
-    if ($('mRestart')) $('mRestart').onclick = () => confirmBox('Restart this puzzle?', 'Clears your digits, notes and colours and resets the timer.', 'Restart', () => {
-      const p = { givens: G.givens, solution: G.solution, level: G.level, score: G.info.score, hardest: G.info.hardest, counts: G.info.counts };
-      startGame(p, G.kind, { date: G.date, tech: G.tech, beat: G.beat });
-    });
+    if ($('mRestart')) $('mRestart').onclick = () => confirmBox('Restart this puzzle?', G.done ? 'Play it again from the start. A replay won’t count towards your stats.' : 'Clears your digits, notes and colours. The clock and any assists used carry on, so your times stay honest.', 'Restart', restartGame);
     if ($('mReveal')) $('mReveal').onclick = () => { if (!hasSol() || G.done) { closeModal(); return; } confirmBox('Show the solution?', 'This ends the game. It won’t count as a win and resets the streak for this level.', 'Show solution', reveal); };
   });
 }
 function reveal() {
+  UI.paused = false; hideCover();
   if (countsForStats()) { const s = lvStats(G.level); if (!G.counted) s.played++; s.streak = 0; saveStats(); }
   G.counted = true;
   for (let i = 0; i < 81; i++) G.vals[i] = sol(i);
@@ -1992,7 +2248,7 @@ const SHARE_BASE = /github\.io$/.test(location.hostname) ? location.origin + loc
 function sharePuzzle(h) {
   if (!h) {
     if (!G || UI.editing || !hasSol()) { toast('Nothing to share yet'); return; }
-    h = { givens: G.givens, level: G.level, time: G.done && !G.revealed ? Math.round(G.elapsed / 1000) : 0 };
+    h = { givens: G.givens, level: G.level, time: G.done && !G.revealed && !G.replay ? Math.round(G.elapsed / 1000) : 0 };
   }
   const withTime = !!h.time;
   const url = SHARE_BASE + '?p=' + h.givens + (withTime ? '&t=' + h.time : '');
@@ -2009,59 +2265,85 @@ function sharePuzzle(h) {
     };
   });
 }
+function clearLink() { try { if (/[?#&]p=/.test(location.href)) history.replaceState(history.state, '', location.pathname); } catch (_) {} }
 function readSharedLink() {
   // accept ?p= (current) and #p= (older links); tolerate stray characters messaging apps add
-  const src = decodeURIComponent(location.search + ' ' + location.hash);
+  let src = location.search + ' ' + location.hash;
+  try { src = decodeURIComponent(src); } catch (_) { /* mangled link: match it as it is */ }
   const m = /[?#&]p=([0-9.]{81})/.exec(src);
   if (!m) return false;
-  const t = /[?#&]t=(\d+)/.exec(src);
+  const t = /[?#&]t=(\d{1,6})(?!\d)/.exec(src);
   const givens = m[1].replace(/\./g, '0'), beat = t ? +t[1] : 0;
-  try { history.replaceState(null, '', location.pathname); } catch (_) {}
-  if (G && G.givens === givens && !UI.editing) { showView('game'); toast(G.done ? 'You’ve already solved this one' : 'This shared puzzle is already open'); return true; }
-  const go = () => openShared(givens, beat);
-  if (G && G.counted && !G.done && !UI.editing) confirmBox('Open the shared puzzle?', 'It replaces the game you’re playing, which will count as abandoned.', 'Open it', go);
-  else go();
+  const open = findOpen(g => g.givens === givens);
+  if (open) { clearLink(); if (beat) open.beat = beat; resumeGame(open); toast('Picking up where you left off'); return true; }
+  const old = history_.find(h => h.givens === givens && !h.revealed && h.kind !== 'practice');
+  if (old) {
+    clearLink();
+    confirmBox('You’ve already solved this one', beat ? `Your time was ${fmt(old.time * 1000)}. Theirs was ${fmt(beat * 1000)}${old.time < beat ? ', so you were faster' : old.time > beat ? ', so they were faster' : ', so it’s a tie'}.` : `Your time was ${fmt(old.time * 1000)}.`, 'Play it again', () => openShared(givens, beat));
+    return true;
+  }
+  openShared(givens, beat);
   return true;
 }
+/* The link stays in the address bar until the puzzle is open, so an app update
+   reloading the page at that moment can't lose it. */
 function openShared(givens, beat) {
   generateFg({ type: 'analyse', vals: Array.from(givens, c => +c) }, 'Opening shared puzzle…', '', r => {
-    if (r.status !== 'ok') { toast('That link doesn’t hold a valid puzzle. ' + r.text); showView('home'); return; }
+    clearLink();
+    if (r.status !== 'ok') { toast('That link doesn’t hold a valid puzzle. ' + r.text); return false; }
     startGame(r.puzzle, 'shared', { beat });
-    toast(beat ? `${LEVELS[r.puzzle.level]} · time to beat ${fmt(beat * 1000)}` : `Shared ${LEVELS[r.puzzle.level]} puzzle`);
-  });
+    if (!G.replay) toast(beat ? `${LEVELS[r.puzzle.level]} · time to beat ${fmt(beat * 1000)}` : `Shared ${LEVELS[r.puzzle.level]} puzzle`);
+  }, clearLink);
 }
 window.addEventListener('hashchange', readSharedLink);
 
 /* ===================== HOME VIEW =====================
-   Continue card, level picker, today's dailies with a week strip,
+   Continue card, other games in progress, level picker, today's dailies with a week strip,
    quick tools, and recently solved puzzles. */
 let history_ = store.get('history', []);
 function addHistory(revealed) {
+  if (G.replay) return;
   history_.unshift({ givens: G.givens, level: G.level, kind: G.kind, tech: G.tech || null, time: Math.round(G.elapsed / 1000), revealed: !!revealed,
     assisted: isAssisted(), score: revealed ? 0 : (G.score || 0), when: Date.now(), beat: G.beat || 0 });
-  history_ = history_.slice(0, 30);
+  history_ = history_.slice(0, 100);
   store.set('history', history_);
 }
-function showView(v, push) {
-  const was = UI.view;
+function showView(v) {
   UI.view = v;
   document.body.dataset.view = v;
   $('home').hidden = v !== 'home';
-  if (v === 'game') {
-    lastTick = performance.now();
-    if (was !== 'game' && push !== false) { try { history.pushState({ sdk: 'game' }, ''); } catch (_) {} }
-    render();
-  } else {
-    UI.hint = null;
-    if (UI.paused) { UI.paused = false; hideCover(); }
+  if (v === 'game') { lastTick = performance.now(); render(); if (!G) $('subtitle').textContent = ''; }
+  else {
+    cancelJob(); hideCover();
+    UI.hint = null; UI.paused = false;
+    if (UI.editing) { UI.editing = false; G = null; store.del('game'); }
     if (G) saveGame(true);
-    render(); renderHome();
+    render(); renderHome(); syncWake();
     window.scrollTo(0, 0);
-    if (was === 'game' && push !== false && history.state && history.state.sdk === 'game') { try { history.back(); } catch (_) {} }
   }
+  syncHist();
 }
-// phone back gesture / button: game -> home instead of leaving the app
-window.addEventListener('popstate', () => { if (UI.view === 'game' && $('back').hidden) showView('home', false); else if (!$('back').hidden) closeModal(); });
+/* Phone back button: a dialog closes first, then a game goes home, and only then
+   does it leave the app. One extra history entry stands in for "something is open". */
+let depth = !!(history.state && history.state.sdk), pend = false, histT = 0;
+function syncHist() {
+  clearTimeout(histT);
+  histT = setTimeout(() => {
+    if (pend) return;
+    const want = UI.view === 'game' || !$('back').hidden;
+    try {
+      if (want && !depth) { history.pushState({ sdk: 'open' }, ''); depth = true; }
+      else if (!want && depth) { depth = false; pend = true; history.back(); setTimeout(() => { if (pend) { pend = false; syncHist(); } }, 400); }
+    } catch (_) {}
+  }, 0);
+}
+window.addEventListener('popstate', () => {
+  if (pend) { pend = false; syncHist(); return; }
+  depth = !!(history.state && history.state.sdk);
+  if (depth) return;
+  if (!$('back').hidden) closeModal(); else if (UI.view === 'game') showView('home');
+  syncHist();
+});
 
 function miniBoard(g) {
   let t = '';
@@ -2077,7 +2359,16 @@ function miniBoard(g) {
 }
 const LV_SHORT = ['', 'Singles only', 'Locked candidates', 'Pairs, triples, quads', 'Wings, fish, kites', 'Colouring, chains, UR', 'Guessing allowed'];
 function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function dailyDoneOn(key) { const dn = daily.done || {}; return [1, 2, 3, 4, 5].some(l => dn[key + '-' + l] != null); }
+function dailyDoneOn(key) { const dn = daily.done || {}, lt = daily.late || {}; return [1, 2, 3, 4, 5].some(l => dn[key + '-' + l] != null && !lt[key + '-' + l]); }
+function dailyAny(key) { const dn = daily.done || {}; return [1, 2, 3, 4, 5].some(l => dn[key + '-' + l] != null); }
+function progress(g) { let e = 0, f = 0; for (let i = 0; i < 81; i++) if (g.givens[i] === '0') { e++; if (g.vals[i]) f++; } return e ? Math.round(f / e * 100) : 0; }
+/* Patch one card in place: rebuilding the page here could swallow a tap. */
+function markReady(l) { const em = $('home').querySelector(`.lv[data-l="${l}"] em`); if (em && !em.textContent) em.textContent = 'Ready'; }
+function historyRow(h, i) {
+  const kind = KIND[h.kind] || '';
+  return `<div class="rc"><span class="lvdot l${h.level}">${(LEVELS[h.level] || '?')[0]}</span><div class="rmain"><b>${esc(levelName(h))}${kind ? ` <small>${kind}</small>` : ''}</b><span>${esc(ago(h.when))}${h.revealed ? ' · solution shown' : h.assisted ? ' · assisted' : ''}${h.beat && !h.revealed ? (h.time < h.beat ? ' · beat their time' : h.time === h.beat ? ' · tied' : ' · they were faster') : ''}</span></div><div class="rtime">${h.revealed ? '–' : fmt(h.time * 1000)}</div>${h.revealed ? '' : `<button class="ib sm" data-h="share" data-i="${i}" aria-label="Share this puzzle">${icon('share')}</button>`}</div>`;
+}
+function openHistory() { openModal(`${mhead('Finished puzzles')}<div class="hist">${history_.map(historyRow).join('')}</div>`, m => m.querySelector('.hist').addEventListener('click', onHomeClick)); }
 function dailyStreak() {
   const d = new Date(); let n = 0;
   if (!dailyDoneOn(dayKey(d))) d.setDate(d.getDate() - 1); // today not done yet doesn't break the streak
@@ -2102,16 +2393,12 @@ function renderHome() {
   let hero;
   const live = G && !G.done && G.kind !== 'edit';
   if (live) {
-    let empty = 0, filled = 0;
-    for (let i = 0; i < 81; i++) if (G.givens[i] === '0') { empty++; if (G.vals[i]) filled++; }
-    const pct = empty ? Math.round(filled / empty * 100) : 0;
-    const kind = G.kind === 'daily' ? 'Daily · ' : G.kind === 'practice' ? 'Practice · ' : G.kind === 'shared' ? 'Shared · ' : G.kind === 'import' ? 'Imported · ' : '';
-    const what = G.kind === 'practice' && TECH[G.tech] ? TECH[G.tech].name : LEVELS[G.level] || '';
-    hero = `<div class="hero">${miniBoard(G)}<div class="hbody"><div class="eyebrow">Continue</div><h2>${esc(kind + what)}</h2>
+    const pct = progress(G);
+    hero = `<div class="hero">${miniBoard(G)}<div class="hbody"><div class="eyebrow">Continue</div><h2>${esc(gameTitle(G))}</h2>
       <div class="meta">${fmt(G.elapsed)} · ${pct}% filled${G.mistakes && settings.mistakeCounter ? ' · ✕ ' + G.mistakes : ''}${G.beat ? ' · beat ' + fmt(G.beat * 1000) : ''}</div>
       <div class="prog"><i style="width:${pct}%"></i></div><button class="btn pri" data-h="continue">Continue</button></div></div>`;
   } else {
-    hero = `<div class="hero welcome"><div class="hbody"><div class="eyebrow">${esc(greeting())}</div><h2>${won ? `${won} puzzle${won > 1 ? 's' : ''} solved` : 'Ready for a puzzle?'}</h2>
+    hero = `<div class="hero welcome"><div class="hbody"><div class="eyebrow">${esc(greeting())}</div><h2>${won ? `${won} puzzle${won > 1 ? 's' : ''} solved so far` : 'Ready for a puzzle?'}</h2>
       <div class="meta">${ds ? `Daily streak: ${ds} day${ds > 1 ? 's' : ''}` : 'Pick a level below, or try today’s daily.'}</div>
       <button class="btn pri" data-h="level" data-l="${last}">New ${esc(LEVELS[last])} game</button></div>${G && G.done ? miniBoard(G) : ''}</div>`;
   }
@@ -2121,27 +2408,24 @@ function renderHome() {
   }).join('');
   const dn = daily.done || {};
   const dailies = [1, 2, 3, 4, 5].map(l => {
-    const t = dn[D.date + '-' + l], cur = G && G.kind === 'daily' && G.date === D.date && G.level === l && !G.done;
-    return `<button class="dt${t != null ? ' done' : ''}${cur ? ' cur' : ''}" data-h="daily" data-l="${l}"><b>${LEVELS[l]}</b><span>${t != null ? '✓ ' + fmt(t * 1000) : cur ? 'In progress' : 'Play'}</span></button>`;
+    const t = dn[D.date + '-' + l], cur = findOpen(g => g.kind === 'daily' && g.date === D.date && g.level === l);
+    return `<button class="dt${t != null ? ' done' : ''}${cur ? ' cur' : ''}" data-h="daily" data-l="${l}"><b>${LEVELS[l]}</b><span>${t != null ? '✓ ' + fmt(t * 1000) : cur ? 'Resume' : 'Play'}</span></button>`;
   }).join('');
   const week = [];
   for (let k = 6; k >= 0; k--) {
     const d = new Date(); d.setDate(d.getDate() - k);
-    const key = dayKey(d), on = dailyDoneOn(key);
-    week.push(`<div class="wd${on ? ' on' : ''}${k === 0 ? ' today' : ''}"><i>${on ? '✓' : ''}</i>${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</div>`);
+    const key = dayKey(d), on = dailyDoneOn(key), any = dailyAny(key);
+    week.push(`<button class="wd${on ? ' on' : any ? ' late' : ''}${k === 0 ? ' today' : ''}" data-h="day" data-d="${key}" aria-label="${esc(d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }))}${any ? ', solved' : ''}"><i>${any ? '✓' : ''}</i>${d.toLocaleDateString(undefined, { weekday: 'narrow' })}</button>`);
   }
   const tiles = [['practice', 'focus', 'Learn', 'Technique practice'], ['import', 'fill', 'Import', 'Paste or type'], ['stats', 'chart', 'Stats', played ? `${won}/${played} won` : 'No games yet'], ['settings', 'gear', 'Settings', settings.autoNotes === 'live' ? 'Full assist' : 'Assists, display']]
     .map(t => `<button class="tile" data-h="${t[0]}">${icon(t[1])}<b>${t[2]}</b><span>${esc(t[3])}</span></button>`).join('');
-  const recent = history_.slice(0, 6).map((h, i) => {
-    const kind = h.kind === 'daily' ? 'Daily' : h.kind === 'shared' ? 'Shared' : h.kind === 'practice' ? 'Practice' : h.kind === 'import' ? 'Imported' : '';
-    const what = h.kind === 'practice' && TECH[h.tech] ? TECH[h.tech].name : LEVELS[h.level] || '';
-    return `<div class="rc"><span class="lvdot l${h.level}">${(LEVELS[h.level] || '?')[0]}</span><div class="rmain"><b>${esc(what)}${kind ? ` <small>${kind}</small>` : ''}</b><span>${esc(ago(h.when))}${h.revealed ? ' · revealed' : h.assisted ? ' · assisted' : ''}${h.beat && !h.revealed ? (h.time < h.beat ? ' · beat their time' : ' · their time stood') : ''}</span></div><div class="rtime">${h.revealed ? '—' : fmt(h.time * 1000)}</div>${h.revealed ? '' : `<button class="ib sm" data-h="share" data-i="${i}" aria-label="Share this puzzle">${icon('share')}</button>`}</div>`;
-  }).join('');
-  $('home').innerHTML = `<div class="hwrap">${hero}
+  const recent = history_.slice(0, 5).map(historyRow).join('');
+  const others = shelf.map((g, i) => `<div class="rc"><button class="rgo" data-h="resume" data-i="${i}"><span class="lvdot l${g.level}">${(LEVELS[g.level] || '?')[0]}</span><span class="rmain"><b>${esc(gameTitle(g))}</b><span>${fmt(g.elapsed)} · ${progress(g)}% filled${g.kind === 'daily' ? ' · ' + esc(shortDate(g.date)) : ''}</span></span></button><button class="ib sm" data-h="drop" data-i="${i}" aria-label="Remove this game">${icon('close')}</button></div>`).join('');
+  $('home').innerHTML = `<div class="hwrap">${hero}${others ? `<div class="sec"><h3>Also in progress</h3></div>${others}` : ''}
     <div class="sec"><h3>New game</h3><span>Graded by the hardest technique needed</span></div><div class="levels">${levels}</div>
-    <div class="sec"><h3>Today’s dailies</h3><span>${ds ? `${ds}-day streak` : 'Same puzzles for everyone'}</span></div><div class="daily">${dailies}</div><div class="week">${week.join('')}</div>
+    <div class="sec"><h3>Today’s dailies</h3><span>${ds ? `${ds}-day streak` : 'Tap a day to catch up'}</span></div><div class="daily">${dailies}</div><div class="week">${week.join('')}</div>
     <div class="sec"><h3>More</h3></div><div class="tiles">${tiles}</div>
-    <div class="sec"><h3>Recent</h3>${history_.length ? `<span>${history_.length} solved here</span>` : ''}</div>${recent || '<p class="empty">Puzzles you finish will appear here, ready to share.</p>'}
+    <div class="sec"><h3>Recent</h3>${history_.length > 5 ? '<button class="link" data-h="history">See all</button>' : ''}</div>${recent || '<p class="empty">Puzzles you finish will appear here, ready to share.</p>'}
   </div>`;
 }
 function onHomeClick(e) {
@@ -2150,6 +2434,10 @@ function onHomeClick(e) {
   if (a === 'continue') showView('game');
   else if (a === 'level') newGame(l);
   else if (a === 'daily') startDaily(l);
+  else if (a === 'day') openDaily(b.dataset.d);
+  else if (a === 'history') openHistory();
+  else if (a === 'resume') { const g = shelf[+b.dataset.i]; if (g) resumeGame(g); }
+  else if (a === 'drop') { const g = shelf[+b.dataset.i]; if (g) confirmBox('Remove this game?', `Your ${gameTitle(g)} game will be deleted.${g.counted && countsForStats(g) && lvStats(g.level).streak ? ` That counts as giving up, so your ${LEVELS[g.level]} streak resets.` : ''}`, 'Remove', () => { dropGame(g); renderHome(); }); }
   else if (a === 'practice') openPractice();
   else if (a === 'import') openImport();
   else if (a === 'stats') openStats();
@@ -2169,10 +2457,10 @@ function openDebug() {
       job.then(r => { const l = $('dbLog'); if (l) l.textContent += `\nRESULT: ${r.fail ? 'FAILED' : 'ALL PASSED'}`; if ($('dbRun')) $('dbRun').disabled = false; })
         .catch(e => { const l = $('dbLog'); if (l) l.textContent += '\nError: ' + e.message; });
     };
-    $('dbCache').onclick = () => { cache = {}; store.set('cache', cache); $('dbLog').textContent = 'Cache cleared; refilling in background.'; setTimeout(bgFill, 200); };
+    $('dbCache').onclick = () => { clearCache(); $('dbLog').textContent = 'Cache cleared; refilling in background.'; };
   });
 }
-$('newBtn').onclick = openNew;
+$('newBtn').onclick = () => openNew();
 $('homeBtn').onclick = () => showView('home');
 $('home').addEventListener('click', onHomeClick);
 $('settingsBtn').onclick = openSettings;
@@ -2182,9 +2470,9 @@ $('pauseBtn').onclick = pauseToggle;
 /* ===================== BOOT ===================== */
 applyTheme();
 if (G && G.kind === 'edit') G = null;
+if (G && !G.done && live()) { if (G.assists.live) refreshLive(); else adoptLive(); }
 document.body.dataset.view = 'home';
-showView('home', false);
-if (G) render();
+showView('home');
 readSharedLink();
 setTimeout(bgFill, 1200);
 window.__sdk = { E, get G() { return G; }, UI, settings };
@@ -2192,11 +2480,16 @@ window.__sdk = { E, get G() { return G; }, UI, settings };
 
 </script>
 <script>
-/* PWA: register the offline service worker (silently skipped where unsupported) */
-if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
-  // when an updated version takes over, reload once so the new code runs straight away
-  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } }); }
+/* PWA: offline service worker, plus picking up new versions without interrupting a game */
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller; let due = false, done = false;
+  const idle = () => document.body.dataset.view === 'home' && document.getElementById('back').hidden;
+  const apply = () => { if (due && !done && idle()) { done = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) { due = true; apply(); } });
+  new MutationObserver(() => setTimeout(apply, 600)).observe(document.body, { attributes: true, attributeFilter: ['data-view'] });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); });
+}
 </script>
 </body>
 </html>
